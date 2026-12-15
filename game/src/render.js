@@ -296,13 +296,23 @@ const DRAW = {
     ctx.beginPath(); ctx.arc(it.x, it.y + 12, 27, Math.PI * 1.12, Math.PI * 1.88);
     ctx.lineWidth = 9; ctx.strokeStyle = it.color; ctx.stroke();
   },
-  mimi(ctx, it) { drawCat(ctx, it.x, it.y, it.s, false); },
+  mimi(ctx, it, morning, opts) { drawCat(ctx, it.x, it.y, it.s, false, opts && opts.mimiPose); },
   rat(ctx, it) { drawRat(ctx, it.x, it.y, it.s, false); },
   raja(ctx, it) { drawRat(ctx, it.x, it.y, it.s, true); },
 };
 
-export function drawCat(ctx, x, y, s, crown) {
+// pose: 'happy' (paws up, streak burning / morning clear) or 'worried'
+// (bell about to ring); identical in both panels, never a difference.
+export function drawCat(ctx, x, y, s, crown, pose) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  if (pose === 'happy') {
+    for (const dir of [-1, 1]) {
+      line(ctx, dir * 24, 18, dir * 44, -22, '#f2762e', 13);
+      circle(ctx, dir * 46, -26, 10, '#fff0d6');
+    }
+  } else if (pose === 'worried') {
+    for (const dir of [-1, 1]) ellipse(ctx, dir * 30, 44, 10, 16, '#f2762e');
+  }
   // tail
   ctx.beginPath(); ctx.moveTo(26, 34); ctx.quadraticCurveTo(58, 30, 54, -6);
   ctx.lineWidth = 13; ctx.strokeStyle = '#f2762e'; ctx.lineCap = 'round'; ctx.stroke();
@@ -318,8 +328,19 @@ export function drawCat(ctx, x, y, s, crown) {
   }
   circle(ctx, 0, -26, 32, '#f68b2e');
   for (const dx of [-16, 0, 16]) line(ctx, dx, -56, dx, -44, '#c25e1e', 4.5);
-  circle(ctx, -12, -28, 4.5, INK, null); circle(ctx, 12, -28, 4.5, INK, null);
-  circle(ctx, -10.5, -30, 1.6, '#fff', null); circle(ctx, 13.5, -30, 1.6, '#fff', null);
+  if (pose === 'happy') {
+    for (const dir of [-1, 1]) {
+      ctx.beginPath(); ctx.arc(dir * 12, -26, 6, Math.PI * 1.08, Math.PI * 1.92);
+      ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.stroke();
+    }
+  } else {
+    circle(ctx, -12, -28, 4.5, INK, null); circle(ctx, 12, -28, 4.5, INK, null);
+    circle(ctx, -10.5, -30, 1.6, '#fff', null); circle(ctx, 13.5, -30, 1.6, '#fff', null);
+    if (pose === 'worried') {
+      line(ctx, -19, -40, -6, -35, INK, 3.5); line(ctx, 19, -40, 6, -35, INK, 3.5);
+      circle(ctx, 0, -4, 4.5, '#fff', INK, 2.5);
+    }
+  }
   ctx.beginPath(); ctx.moveTo(-5, -17); ctx.lineTo(5, -17); ctx.lineTo(0, -11); ctx.closePath();
   ctx.fillStyle = '#e2483d'; ctx.fill();
   ctx.beginPath(); ctx.arc(-6, -10, 6, 0.1 * Math.PI, 0.9 * Math.PI);
@@ -374,6 +395,47 @@ export function drawChiliIcon(ctx, x, y, s, lit) {
   ctx.restore();
 }
 
+// Morning weather painted identically over BOTH panels (never a difference):
+// rain/storm streaks, cloudy band, sunny glow, breeze leaves, storm bolt.
+function drawWeather(ctx, weather, pulse) {
+  if (!weather || weather === 'sunny') {
+    const g = ctx.createRadialGradient(72, 66, 10, 72, 66, 240);
+    g.addColorStop(0, 'rgba(255,210,62,0.5)'); g.addColorStop(1, 'rgba(255,210,62,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, PANEL_W, 300);
+    return;
+  }
+  if (weather === 'cloudy') {
+    ctx.fillStyle = 'rgba(120,140,160,0.28)';
+    for (const [x, y, r] of [[70, 34, 52], [190, 22, 64], [330, 36, 56], [470, 24, 66], [570, 38, 50]]) {
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillRect(0, 0, PANEL_W, 44);
+    return;
+  }
+  if (weather === 'breeze') {
+    for (let i = 0; i < 16; i++) {
+      const x = ((i * 83 + pulse * 90) % 640) - 20;
+      const y = 60 + ((i * 61) % 420);
+      ellipse(ctx, x, y, 13, 6, i % 2 ? '#3d9b4f' : '#7ec850');
+    }
+    return;
+  }
+  // rain + storm
+  if (weather === 'storm') { ctx.fillStyle = 'rgba(60,50,110,0.22)'; ctx.fillRect(0, 0, PANEL_W, PANEL_H); }
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 46; i++) {
+    const x = (i * 67) % PANEL_W;
+    const y = ((i * 113 + pulse * 340) % (PANEL_H + 40)) - 20;
+    line(ctx, x, y, x - 7, y + 26, 'rgba(70,140,200,0.55)', 3.5);
+  }
+  if (weather === 'storm') {
+    ctx.beginPath();
+    ctx.moveTo(512, 18); ctx.lineTo(478, 92); ctx.lineTo(506, 92); ctx.lineTo(466, 168);
+    ctx.lineTo(536, 74); ctx.lineTo(506, 74); ctx.lineTo(540, 18); ctx.closePath();
+    ctx.fillStyle = '#ffd23e'; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.stroke();
+  }
+}
+
 // Draw one whole panel at (ox, oy). items already include any mutations.
 export function drawPanel(ctx, ox, oy, morning, items, opts = {}) {
   ctx.save();
@@ -416,16 +478,17 @@ export function drawPanel(ctx, ox, oy, morning, items, opts = {}) {
     if (it.hidden) continue;
     ctx.save();
     ctx.translate(it.x, it.y); ctx.scale(it.s, it.s); ctx.translate(-it.x, -it.y);
-    DRAW[it.kind](ctx, it, morning);
+    DRAW[it.kind](ctx, it, morning, opts);
     ctx.restore();
     if (it.extra) {
       const copy = { ...it, x: it.x + 44, y: it.y + 26, s: it.s * 0.62 };
       ctx.save();
       ctx.translate(copy.x, copy.y); ctx.scale(copy.s, copy.s); ctx.translate(-copy.x, -copy.y);
-      DRAW[copy.kind](ctx, copy, morning);
+      DRAW[copy.kind](ctx, copy, morning, opts);
       ctx.restore();
     }
   }
+  drawWeather(ctx, morning.weather, opts.pulse || 0);
   if (opts.hintQuadrant) drawHintQuadrant(ctx, opts.hintQuadrant, opts.pulse || 0);
   ctx.restore();
   // frame only; the label pill is drawn last (drawPanelLabel) so found

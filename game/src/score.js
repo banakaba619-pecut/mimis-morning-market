@@ -26,6 +26,33 @@ export function morningStars({ wrong, hintsUsed, secondsLeft }) {
   if (wrong <= 2 && hintsUsed <= 1) return 2;
   return 1;
 }
+// Morning weather changes one honest rule, shown on the weather chip:
+// sunny pays a fatter time bonus, rain/storm punish wrong clicks harder,
+// cloudy hints are cheaper, a breeze sharpens the twin lens.
+export const WEATHER = {
+  sunny: { label: 'SUNNY', rule: 'BONUS +3/SEC', bonusPerSecond: 3 },
+  cloudy: { label: 'CLOUDY', rule: 'HINT -15', hintCost: 15 },
+  rain: { label: 'RAIN', rule: 'WRONG -8s', wrongSeconds: 8 },
+  breeze: { label: 'BREEZE', rule: 'LENS x2.2', lensZoom: 2.2 },
+  storm: { label: 'STORM', rule: 'WRONG -8s', wrongSeconds: 8 },
+};
+export function weatherRule(weather) {
+  const w = WEATHER[weather] || WEATHER.sunny;
+  return {
+    ...w,
+    wrongSeconds: w.wrongSeconds ?? WRONG_SECONDS,
+    hintCost: w.hintCost ?? HINT_COST,
+    bonusPerSecond: w.bonusPerSecond ?? TIME_BONUS_PER_SECOND,
+    lensZoom: w.lensZoom ?? 1.8,
+  };
+}
+// What this morning is still worth if the streak never breaks: every
+// remaining find at its rising multiplier plus the time bonus on the clock.
+export function morningWorth({ streak, boss, left, secondsLeft, bonusPerSecond }) {
+  let worth = Math.ceil(Math.max(0, secondsLeft)) * bonusPerSecond;
+  for (let i = 0; i < left; i++) worth += basePoints(boss) * Math.min(MAX_STREAK_MULTIPLIER, streak + 1 + i);
+  return worth;
+}
 export function formatClock(seconds) {
   const s = Math.max(0, Math.ceil(seconds));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;

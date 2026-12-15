@@ -35,7 +35,18 @@ every find pays double.
 - Six mutation kinds: vanish, recolor, resize, shift, relabel (watch the
   sign price!), and extra. Both panels render from one scene-graph, so every
   difference is registered and fair.
-- Clear a morning for stars and a ledger entry; clear all 12 to beat Raja Tikus.
+- **Morning weather** — every morning has weather painted identically over
+  both panels (sunny glow, cloudy band, rain streaks, breeze leaves, boss
+  storm + lightning) and one honest rule on the chip: sunny bonus +3/sec,
+  cloudy hints −15, rain/storm wrong clicks −8s, breeze twin lens ×2.2.
+- **Worth + found-list** — the counter shows what the morning is still worth
+  (`4 FOUND OF 7 · WORTH 574 PTS`), a segmented sambal meter bar burns under
+  the chilies, and a found-list spine between the panels badges each found
+  difference with its mutation-type glyph (grey `?` while it hides). Under
+  15 seconds the bell urgency pulses red rings around the clock and Mimi
+  looks worried; on a ×4+ streak she throws her paws up.
+- Clear a morning for stars and a ledger entry (weather + stars + points per
+  morning); clear all 12 to beat Raja Tikus.
 
 Deterministic seeded scenes, canvas vector art, WebAudio pops and chimes,
 no network, no build step: open `game/index.html` in a desktop browser.

@@ -1,12 +1,13 @@
 // Mimi's Morning Market — spot 7 differences in 12 mornings, sambal streak x5,
 // boss morning 12 differences. Raja Tikus sneaks changes into the right panel; find them all
-// before the market bell. State machine: playing -> morning-clear ledger -> next.
+// before the market bell. Each morning's weather changes one rule (sunny bonus,
+// cloudy hints, rain/storm wrong-clicks, breeze lens). State: playing -> ledger -> next.
 import { MORNINGS, PANEL_W, PANEL_H, buildMorningItems, morningTimerSeconds } from './scenes.js';
 import { mutateMorning, quadrantName } from './mutations.js';
 import { drawPanel, drawPanelLabel, drawFoundMarker, drawWrongMark, rr, text, INK } from './render.js';
-import { VIEW_W, VIEW_H, PANEL_Y, LEFT_X, RIGHT_X, drawBackground, drawTopBar, drawForecastStrip, drawBanner, drawLedger } from './hud.js';
+import { VIEW_W, VIEW_H, PANEL_Y, LEFT_X, RIGHT_X, drawBackground, drawTopBar, drawForecastStrip, drawBanner, drawLedger, drawFoundSpine, mimiPose } from './hud.js';
 import { attachInput } from './input.js';
-import { basePoints, HINT_COST, WRONG_SECONDS, TIME_BONUS_PER_SECOND, nextMultiplier, morningStars } from './score.js';
+import { basePoints, weatherRule, morningWorth, nextMultiplier, morningStars } from './score.js';
 import { playFind, playWrong, playHint, playMorningClear, playBoss, toggleMute } from './audio.js';
 
 const canvas = document.getElementById('game');
@@ -95,17 +96,18 @@ function markAt(px, py, side) {
     if (already) return;
     state.wrong += 1;
     state.streak = 0;
-    state.secondsLeft = Math.max(0, state.secondsLeft - WRONG_SECONDS);
+    const wrongSeconds = weatherRule(state.morning.weather).wrongSeconds;
+    state.secondsLeft = Math.max(0, state.secondsLeft - wrongSeconds);
     state.wrongMark = { x: px, y: py, side, until: state.time + 0.8 };
-    state.popups.push({ x: px, y: py - 44, side, label: `-${WRONG_SECONDS}s`, color: '#e2483d', born: state.time });
+    state.popups.push({ x: px, y: py - 44, side, label: `-${wrongSeconds}s`, color: '#e2483d', born: state.time });
     playWrong();
-    state.banner = { text: `-${WRONG_SECONDS}s`, sub: 'Not a difference · sambal streak out', until: state.time + 1.0, color: '#e2483d' };
-    announce(`Wrong click. Minus ${WRONG_SECONDS} seconds, streak reset.`);
+    state.banner = { text: `-${wrongSeconds}s`, sub: 'Not a difference · sambal streak out', until: state.time + 1.0, color: '#e2483d' };
+    announce(`Wrong click. Minus ${wrongSeconds} seconds, streak reset.`);
   }
 }
 
 function clearMorning() {
-  state.lastBonus = Math.ceil(state.secondsLeft) * TIME_BONUS_PER_SECOND;
+  state.lastBonus = Math.ceil(state.secondsLeft) * weatherRule(state.morning.weather).bonusPerSecond;
   state.score += state.lastBonus;
   const stars = morningStars({ wrong: state.wrong, hintsUsed: state.hintsUsed, secondsLeft: state.secondsLeft });
   const pointsBefore = state.ledger.reduce((sum, e) => sum + (e ? e.points : 0), 0);
@@ -121,11 +123,12 @@ function useHint() {
   const remaining = state.differences.filter((d) => !d.found);
   if (!remaining.length) return;
   state.hintsLeft -= 1; state.hintsUsed += 1;
-  state.score = Math.max(0, state.score - HINT_COST);
+  const hintCost = weatherRule(state.morning.weather).hintCost;
+  state.score = Math.max(0, state.score - hintCost);
   state.hintQuadrant = quadrantName(remaining[0]);
   state.hintUntil = state.time + 6;
   playHint();
-  announce(`Hint: one difference is in the ${state.hintQuadrant} quadrant. Minus ${HINT_COST} points.`);
+  announce(`Hint: one difference is in the ${state.hintQuadrant} quadrant. Minus ${hintCost} points.`);
 }
 
 function advance() {
@@ -194,7 +197,7 @@ function applyShot(name) {
     for (const i of [0, 1, 2, 7, 8]) { state.differences[i].found = true; state.popAt[state.differences[i].id] = -10; }
     state.found = 5; state.streak = 3; // next boss find pays 80 x4 = 320
     state.hintsLeft = 1; state.hintsUsed = 1;
-    state.secondsLeft = 39; state.timerTotal = 60;
+    state.secondsLeft = 14; state.timerTotal = 60; // bell urgency pulsing
     state.mouse = { x: LEFT_X + 411, y: PANEL_Y + 364 }; // lens on the extra chili
     for (const side of ['left', 'right']) {
       state.popups.push({ x: state.differences[8].x, y: state.differences[8].y - 52, side, label: '+240', color: '#1faa3d', born: -0.25 });
@@ -217,7 +220,7 @@ function drawMagnifier() {
   if (!state.magnifier || state.phase !== 'playing') return;
   const panel = panelAt(state.mouse.x, state.mouse.y);
   if (!panel) return;
-  const R = 58; const zoom = 1.8;
+  const R = 58; const zoom = weatherRule(state.morning.weather).lensZoom;
   const hint = state.hintQuadrant && state.time < state.hintUntil ? state.hintQuadrant : null;
   for (const side of ['left', 'right']) {
     const ox = side === 'left' ? LEFT_X : RIGHT_X;
@@ -228,7 +231,7 @@ function drawMagnifier() {
     ctx.translate(cx, cy);
     ctx.scale(zoom, zoom);
     ctx.translate(-cx, -cy);
-    drawPanel(ctx, ox, PANEL_Y, state.morning, items, { hintQuadrant: hint, pulse: state.time });
+    drawPanel(ctx, ox, PANEL_Y, state.morning, items, { hintQuadrant: hint, pulse: state.time, mimiPose: mimiPose(state) });
     for (const d of state.differences) if (d.found) drawFoundMarker(ctx, ox + d.x, PANEL_Y + d.y);
     ctx.restore();
     ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
@@ -242,15 +245,15 @@ function drawMagnifier() {
     const chipX = ox + Math.max(78, Math.min(PANEL_W - 78, panel.px));
     rr(ctx, chipX - 74, cy - R - 32, 148, 27, 9);
     ctx.fillStyle = INK; ctx.fill();
-    text(ctx, 'TWIN LENS x1.8', chipX, cy - R - 18, 16, '#ffd23e');
+    text(ctx, `TWIN LENS x${zoom.toFixed(1)}`, chipX, cy - R - 18, 16, '#ffd23e');
   }
 }
 function draw() {
   drawBackground(ctx);
   drawTopBar(ctx, state);
   const hint = state.hintQuadrant && state.time < state.hintUntil ? state.hintQuadrant : null;
-  drawPanel(ctx, LEFT_X, PANEL_Y, state.morning, state.items, { label: 'MIMI LEFT IT', hintQuadrant: hint, pulse: state.time });
-  drawPanel(ctx, RIGHT_X, PANEL_Y, state.morning, state.twinItems, { label: 'RAJA TIKUS DID IT', hintQuadrant: hint, pulse: state.time });
+  drawPanel(ctx, LEFT_X, PANEL_Y, state.morning, state.items, { label: 'MIMI LEFT IT', hintQuadrant: hint, pulse: state.time, mimiPose: mimiPose(state) });
+  drawPanel(ctx, RIGHT_X, PANEL_Y, state.morning, state.twinItems, { label: 'RAJA TIKUS DID IT', hintQuadrant: hint, pulse: state.time, mimiPose: mimiPose(state) });
   for (const d of state.differences) {
     if (!d.found) continue;
     const age = state.time - (state.popAt[d.id] ?? -10);
@@ -288,6 +291,7 @@ function draw() {
       ctx.lineWidth = 5; ctx.strokeStyle = '#7c4dbd'; ctx.setLineDash([10, 7]); ctx.stroke(); ctx.setLineDash([]);
     }
   }
+  drawFoundSpine(ctx, state);
   drawMagnifier();
   drawPanelLabel(ctx, LEFT_X, PANEL_Y, 'MIMI LEFT IT');
   drawPanelLabel(ctx, RIGHT_X, PANEL_Y, 'RAJA TIKUS DID IT');
@@ -326,6 +330,7 @@ window.__mimi = {
     phase: state.phase, morning: state.morningIndex + 1, name: state.morning.name,
     found: state.found, total: state.total, left: state.total - state.found,
     streak: state.streak, score: state.score, secondsLeft: Math.ceil(state.secondsLeft), hintsLeft: state.hintsLeft, hintsMax: state.hintsMax,
+    weather: state.morning.weather, worth: morningWorth({ streak: state.streak, boss: state.morning.boss, left: state.total - state.found, secondsLeft: state.secondsLeft, bonusPerSecond: weatherRule(state.morning.weather).bonusPerSecond }),
     differences: state.differences.map((d) => ({ kind: d.kind, label: d.label, found: d.found, x: d.x, y: d.y })),
   }),
 };
