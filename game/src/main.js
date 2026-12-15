@@ -25,7 +25,7 @@ const state = {
   secondsLeft: 90, timerTotal: 90, difficulty: 'normal',
   ledger: [], lastBonus: 0, finished: false,
   mouse: { x: 940, y: 360 }, magnifier: true, reticle: null,
-  particles: [], wrongMark: null, banner: null, popAt: {}, time: 0,
+  particles: [], popups: [], wrongMark: null, banner: null, popAt: {}, time: 0,
 };
 const statusEl = document.getElementById('status');
 function announce(msg) { if (statusEl) statusEl.textContent = msg; }
@@ -44,7 +44,7 @@ function startMorning(index, keepScore = true) {
   state.timerTotal = morningTimerSeconds(index, state.difficulty);
   state.secondsLeft = state.timerTotal;
   state.phase = 'playing'; state.finished = false;
-  state.particles = []; state.wrongMark = null; state.popAt = {};
+  state.particles = []; state.popups = []; state.wrongMark = null; state.popAt = {};
   if (!keepScore) { state.score = 0; state.ledger = []; state.bestStreak = 0; }
   if (state.morning.boss && !shot) playBoss();
   announce(`Morning ${index + 1}, ${state.morning.name}. Spot ${state.total} differences.`);
@@ -83,6 +83,9 @@ function markAt(px, py, side) {
     state.popAt[hit.id] = state.time;
     if (state.hintQuadrant === quadrantName(hit)) state.hintQuadrant = null;
     burst(hit.x, hit.y, 'left'); burst(hit.x, hit.y, 'right');
+    for (const side of ['left', 'right']) {
+      state.popups.push({ x: hit.x, y: hit.y - 52, side, label: `+${points}`, color: '#1faa3d', born: state.time });
+    }
     playFind(state.streak);
     state.banner = { text: `+${points} PTS`, sub: `${hit.label} · ${state.total - state.found} LEFT`, until: state.time + 1.1, color: '#1faa3d' };
     announce(`Found: ${hit.label}. ${state.total - state.found} left.`);
@@ -94,6 +97,7 @@ function markAt(px, py, side) {
     state.streak = 0;
     state.secondsLeft = Math.max(0, state.secondsLeft - WRONG_SECONDS);
     state.wrongMark = { x: px, y: py, side, until: state.time + 0.8 };
+    state.popups.push({ x: px, y: py - 44, side, label: `-${WRONG_SECONDS}s`, color: '#e2483d', born: state.time });
     playWrong();
     state.banner = { text: `-${WRONG_SECONDS}s`, sub: 'Not a difference · sambal streak out', until: state.time + 1.0, color: '#e2483d' };
     announce(`Wrong click. Minus ${WRONG_SECONDS} seconds, streak reset.`);
@@ -162,27 +166,39 @@ function applyShot(name) {
   if (name === 'cover') {
     startMorning(3); // Fish Dock morning, hunt well under way
     state.score = 340; state.wrong = 1;
+    state.ledger = [{ stars: 3, points: 110 }, { stars: 3, points: 95 }, { stars: 2, points: 80 }];
     for (let i = 0; i < 4; i++) { state.differences[i].found = true; state.popAt[state.differences[i].id] = -10; }
     state.found = 4; state.streak = 2; // next find pays 40 x3 = 120
     state.secondsLeft = 47; state.timerTotal = 89;
     state.mouse = { x: LEFT_X + 297, y: PANEL_Y + 364 }; // lens on the extra-fish difference
+    for (const side of ['left', 'right']) {
+      state.popups.push({ x: state.differences[3].x, y: state.differences[3].y - 52, side, label: '+120', color: '#1faa3d', born: -0.25 });
+    }
   } else if (name === 'hint') {
     startMorning(5); // Spice Row, quadrant hint burning
     state.score = 620;
+    state.ledger = [3, 3, 2, 3, 2].map((stars, i) => ({ stars, points: 90 + i * 12 }));
     for (let i = 0; i < 2; i++) { state.differences[i].found = true; state.popAt[state.differences[i].id] = -10; }
     state.found = 2; state.streak = 2; state.hintsLeft = 2; state.hintsUsed = 1;
     state.hintQuadrant = quadrantName(state.differences[2]);
     state.hintUntil = 999;
     state.secondsLeft = 58; state.timerTotal = 85;
     state.mouse = { x: LEFT_X + 522, y: PANEL_Y + 364 }; // lens on the shifted bottle
+    for (const side of ['left', 'right']) {
+      state.popups.push({ x: state.differences[1].x, y: state.differences[1].y - 52, side, label: '+80', color: '#1faa3d', born: -0.25 });
+    }
   } else if (name === 'boss') {
     startMorning(11); // Raja Tikus himself: 12 differences, double points
     state.score = 2980;
+    state.ledger = Array.from({ length: 11 }, (_, i) => ({ stars: i % 3 === 2 ? 2 : 3, points: 220 + i * 18 }));
     for (const i of [0, 1, 2, 7, 8]) { state.differences[i].found = true; state.popAt[state.differences[i].id] = -10; }
     state.found = 5; state.streak = 3; // next boss find pays 80 x4 = 320
     state.hintsLeft = 1; state.hintsUsed = 1;
     state.secondsLeft = 39; state.timerTotal = 60;
     state.mouse = { x: LEFT_X + 411, y: PANEL_Y + 364 }; // lens on the extra chili
+    for (const side of ['left', 'right']) {
+      state.popups.push({ x: state.differences[8].x, y: state.differences[8].y - 52, side, label: '+240', color: '#1faa3d', born: -0.25 });
+    }
   } else if (name === 'ledger') {
     startMorning(11);
     state.ledger = MORNINGS.map((m, i) => ({ stars: i % 3 === 2 ? 2 : 3, points: 420 + i * 35 }));
@@ -252,6 +268,20 @@ function draw() {
     ctx.fillStyle = p.color; ctx.fill();
   }
   ctx.globalAlpha = 1;
+  // combo juice: floating +points / -seconds popups rising off the marker
+  for (const pop of state.popups) {
+    const age = state.time - pop.born;
+    if (age < 0 || age > 1.15) continue;
+    const ox = pop.side === 'left' ? LEFT_X : RIGHT_X;
+    const px = ox + pop.x;
+    const py = Math.max(PANEL_Y + 34, Math.min(PANEL_Y + PANEL_H - 34, PANEL_Y + pop.y - age * 46));
+    ctx.globalAlpha = Math.max(0, 1 - age / 1.15);
+    rr(ctx, px - 46, py - 22, 92, 44, 12);
+    ctx.fillStyle = pop.color; ctx.fill();
+    ctx.lineWidth = 3.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+    text(ctx, pop.label, px, py + 1, 30, '#ffffff');
+  }
+  ctx.globalAlpha = 1;
   if (state.reticle && state.phase === 'playing') {
     for (const ox of [LEFT_X, RIGHT_X]) {
       ctx.beginPath(); ctx.arc(ox + state.reticle.x, PANEL_Y + state.reticle.y, 30, 0, Math.PI * 2);
@@ -283,6 +313,7 @@ function frame(now) {
     }
     for (const p of state.particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt; p.life -= dt; }
     state.particles = state.particles.filter((p) => p.life > 0);
+    state.popups = state.popups.filter((pop) => state.time - pop.born <= 1.15);
   }
   draw();
   requestAnimationFrame(frame);

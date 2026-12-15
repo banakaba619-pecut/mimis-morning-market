@@ -19,8 +19,14 @@ every find pays double.
 - **Sambal streak** — consecutive finds raise the multiplier ×1 → ×5.
   A wrong click costs **−5 seconds** and puts the streak out.
 - **Exact forecast** — the strip always shows the maths:
-  `NEXT FIND 120 PTS = 40 BASE x3 STREAK` (boss: `80 BOSS BASE`), hint −30,
-  clear bonus +2/sec left. A 12-segment strip tracks the mornings.
+  `NEXT FIND 120 = 40 BASE x3 STREAK` (boss: `80 BOSS BASE`), hint −30,
+  clear bonus +2/sec left. A 12-segment strip tracks the mornings, a giant
+  SCORE pill tracks points, and earned stars show as ★n/36.
+- **Objective + NEXT strip** — the bottom bar always states the objective
+  (`FIND 3 MORE BEFORE THE BELL`), a red `WRONG -5s` penalty pill, tomorrow's
+  stall preview (`NEXT ▸ M5 BREAD & CAKE · 7 DIFFS`), and Mimi's speech
+  bubble reacting to how many differences remain. Finds pop floating
+  `+points` combo badges off both markers.
 - **H** — quadrant hint (3 per morning, −30 pts): a dashed quadrant lights up.
 - **M** — **twin magnifier**: the same 1.8× lens mirrored in both panels
   at the cursor's spot, so a difference can be compared inside the lenses.

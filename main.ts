@@ -1,8 +1,8 @@
 // Mimi's Morning Market entry (Node 22, standard library only): a spot-the-difference
 // game where Raja Tikus changes 7 things in the right panel across 12 market mornings
 // (12 things, 60 seconds, 2 hints and double points on his boss morning), with a sambal
-// streak multiplier, exact points forecast, quadrant hints and a twin magnifier mirrored
-// in both panels.
+// streak multiplier, exact points forecast, objective + NEXT-morning strip, Mimi speech
+// bubble, combo popups, quadrant hints and a twin magnifier mirrored in both panels.
 // The game is this directory's game/ folder, plain static files a desktop browser loads
 // offline (game/index.html and its ES modules, no library and no network request), and
 // this program hands it in: it copies game/ and screenshots/ from beside this file to

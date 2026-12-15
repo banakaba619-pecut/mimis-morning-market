@@ -447,16 +447,16 @@ export function drawPanelLabel(ctx, ox, oy, label) {
 function drawHintQuadrant(ctx, quad, pulse) {
   const x = quad.includes('RIGHT') ? PANEL_W / 2 : 0;
   const y = quad.includes('BOTTOM') ? PANEL_H / 2 : 0;
-  const alpha = 0.16 + 0.1 * Math.sin(pulse * 6);
+  const alpha = 0.22 + 0.1 * Math.sin(pulse * 6);
   ctx.fillStyle = `rgba(255,170,0,${alpha})`;
   ctx.fillRect(x, y, PANEL_W / 2, PANEL_H / 2);
   ctx.setLineDash([16, 10]);
-  ctx.lineWidth = 7; ctx.strokeStyle = '#e07b00';
+  ctx.lineWidth = 9; ctx.strokeStyle = '#e07b00';
   ctx.strokeRect(x + 6, y + 6, PANEL_W / 2 - 12, PANEL_H / 2 - 12);
   ctx.setLineDash([]);
-  rr(ctx, x + PANEL_W / 4 - 92, y + 16, 184, 38, 11);
+  rr(ctx, x + PANEL_W / 4 - 104, y + 14, 208, 44, 12);
   ctx.fillStyle = '#e07b00'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
-  text(ctx, `HINT: ${quad}`, x + PANEL_W / 4, y + 36, 21, '#ffffff');
+  text(ctx, `HINT: ${quad}`, x + PANEL_W / 4, y + 37, 24, '#ffffff');
 }
 
 // Thick found marker, identical on both panels: green ring + check badge.

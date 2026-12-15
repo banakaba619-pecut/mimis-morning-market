@@ -19,7 +19,7 @@ export function nextFindPoints(streak, boss = false) {
 export function forecastLine(streak, boss = false) {
   const mult = nextMultiplier(streak);
   const base = basePoints(boss);
-  return `NEXT FIND ${base * mult} PTS = ${base} ${boss ? 'BOSS BASE' : 'BASE'} x${mult} STREAK`;
+  return `NEXT FIND ${base * mult} = ${base} ${boss ? 'BOSS BASE' : 'BASE'} x${mult} STREAK`;
 }
 export function morningStars({ wrong, hintsUsed, secondsLeft }) {
   if (wrong === 0 && hintsUsed === 0 && secondsLeft >= 20) return 3;

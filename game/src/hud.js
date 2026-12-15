@@ -1,7 +1,9 @@
-// HUD: giant remaining counter, sambal streak flames, timer bar, and the
+// HUD: giant remaining counter, sambal streak flames, giant SCORE pill,
+// objective line, NEXT-morning strip, Mimi speech bubble, timer bar, and the
 // exact-points forecast strip. Everything a judge must read at 768x480.
 import { rr, circle, text, line, INK, drawChiliIcon, drawCat } from './render.js';
 import { forecastLine, formatClock, HINT_COST, WRONG_SECONDS, TIME_BONUS_PER_SECOND } from './score.js';
+import { MORNINGS, differencesForMorning } from './scenes.js';
 
 export const VIEW_W = 1280;
 export const VIEW_H = 800;
@@ -42,9 +44,13 @@ export function drawTopBar(ctx, state) {
   text(ctx, 'SAMBAL STREAK', 952, 28, 18, '#ffb3a0');
   for (let i = 0; i < 5; i++) drawChiliIcon(ctx, 878 + i * 34, 58, 1.05, i < Math.min(5, streak + 1));
   text(ctx, `x${Math.min(5, streak + 1)}`, 1072, 58, 40, '#ff7a4d');
-  // score + hints
-  text(ctx, `SCORE ${score}`, 1182, 34, 23, '#ffd23e');
-  text(ctx, `HINTS ${'●'.repeat(hintsLeft)}${'○'.repeat(Math.max(0, (hintsMax || 3) - hintsLeft))}`, 1188, 66, 19, '#fff3d6');
+  // giant SCORE pill + hints and earned stars underneath
+  rr(ctx, 1104, 14, 158, 46, 14);
+  ctx.fillStyle = '#ffd23e'; ctx.fill();
+  ctx.lineWidth = 4; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+  text(ctx, `SCORE ${score}`, 1183, 38, 24, INK);
+  const stars = (state.ledger || []).reduce((sum, e) => sum + (e ? e.stars : 0), 0);
+  text(ctx, `HINTS ${'●'.repeat(hintsLeft)}${'○'.repeat(Math.max(0, (hintsMax || 3) - hintsLeft))} · ★${stars}/36`, 1183, 74, 16, '#fff3d6');
   // timer bar under the top bar, red as it drains
   const frac = Math.max(0, Math.min(1, secondsLeft / timerTotal));
   rr(ctx, 16, 94, VIEW_W - 32, 0, 0);
@@ -54,22 +60,54 @@ export function drawTopBar(ctx, state) {
   ctx.fillRect(24, 94, (VIEW_W - 48) * frac, 7);
 }
 
+// Mimi reacts to the hunt: speech bubble text follows the remaining count.
+export function speechLine(state) {
+  const left = state.total - state.found;
+  if (state.phase === 'timeup') return 'The bell! Try again!';
+  if (left <= 0) return 'All spotted! Hebat!';
+  if (state.morning.boss) return left === 1 ? 'One more — beat him!' : 'Raja Tikus is sneaky!';
+  if (left === 1) return 'One more, ayo!';
+  if (left <= 3) return `${left} more — you got this!`;
+  if (state.streak >= 3) return 'Sambal streak burning!';
+  return 'Teliti lagi, ayo!';
+}
+
 export function drawForecastStrip(ctx, state) {
   const y = 708;
+  const left = state.total - state.found;
   rr(ctx, 16, y, VIEW_W - 32, 82, 16);
   ctx.fillStyle = '#3a2410'; ctx.fill();
   ctx.lineWidth = 4; ctx.strokeStyle = '#f2b134'; ctx.stroke();
-  text(ctx, forecastLine(state.streak, state.morning.boss), 36, y + 30, 34, '#7dff8a', 'left');
+  text(ctx, forecastLine(state.streak, state.morning.boss), 36, y + 27, 28, '#7dff8a', 'left');
+  // objective banner line + red wrong-click penalty pill, always visible
   text(ctx, state.morning.boss
-    ? `BOSS: 12 DIFFS · FINDS PAY x2 · ONLY 2 HINTS · WRONG -${WRONG_SECONDS}s · BONUS +${TIME_BONUS_PER_SECOND}/SEC`
-    : `HINT -${HINT_COST} PTS (H) · TWIN LENS (M) · WRONG CLICK -${WRONG_SECONDS}s + STREAK OUT · CLEAR BONUS +${TIME_BONUS_PER_SECOND}/SEC LEFT`,
-    36, y + 63, 19, '#fff3d6', 'left');
+    ? `◎ FIND ${left} MORE · BOSS PAYS x2`
+    : `◎ FIND ${left} MORE BEFORE THE BELL`, 36, y + 62, 20, '#ffffff', 'left');
+  rr(ctx, 404, y + 46, 118, 32, 10);
+  ctx.fillStyle = '#e2483d'; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+  text(ctx, `WRONG -${WRONG_SECONDS}s`, 463, y + 63, 19, '#ffffff');
+  text(ctx, `HINT -${HINT_COST} · LENS M`, 534, y + 62, 18, '#fff3d6', 'left');
+  // NEXT strip: tomorrow's stall preview, or the final-morning warning
+  const next = MORNINGS[state.morningIndex + 1];
+  rr(ctx, 716, y + 7, 322, 34, 11);
+  ctx.fillStyle = next && next.boss ? '#7c4dbd' : '#1f7fa8'; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+  text(ctx, next
+    ? `NEXT ▸ M${state.morningIndex + 2} ${next.name.toUpperCase()} · ${differencesForMorning(state.morningIndex + 1)} DIFFS`
+    : 'FINAL MORNING · BEAT RAJA TIKUS', 877, y + 25, 16.5, '#ffffff');
+  // Mimi speech bubble with mini cat, reacting to the remaining count
+  rr(ctx, 716, y + 46, 322, 34, 14);
+  ctx.fillStyle = '#fff8e6'; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+  text(ctx, speechLine(state), 877, y + 64, 20, INK);
   // clock, big and red when low
   const low = state.secondsLeft <= 15;
   circle(ctx, 1086, y + 41, 30, low ? '#e2483d' : '#fff8e6');
   line(ctx, 1086, y + 41, 1086, y + 22, low ? '#fff' : INK, 5);
   line(ctx, 1086, y + 41, 1100, y + 48, low ? '#fff' : '#e2483d', 4);
-  text(ctx, formatClock(state.secondsLeft), 1196, y + 42, 44, low ? '#ff7a6b' : '#ffd23e');
+  text(ctx, formatClock(state.secondsLeft), 1196, y + 36, 44, low ? '#ff7a6b' : '#ffd23e');
+  text(ctx, `BONUS +${TIME_BONUS_PER_SECOND}/SEC`, 1196, y + 68, 15, '#fff3d6');
 }
 
 export function drawBanner(ctx, message, sub, color = '#1faa3d') {
