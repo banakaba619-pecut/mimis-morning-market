@@ -61,6 +61,17 @@ export function mutateMorning(items, morningIndex, seedText) {
     }
     return { id: i, itemId: target.id, kind, x: target.x, y: target.y, r: 52, label, found: false };
   });
+  // One difference per morning is the golden chili: Raja Tikus hangs a gold
+  // chili bunch on it in the right panel only, and finding it pays +100 flat.
+  const goldenPool = differences.filter((d) => d.kind !== 'vanish' && d.kind !== 'shift');
+  const golden = goldenPool.find((d) => d.id >= 5 && items.find((it) => it.id === d.itemId).kind === 'chili')
+    || goldenPool.find((d) => d.id >= 5) || goldenPool[0];
+  if (golden) {
+    golden.golden = true;
+    golden.label += ' · golden chili +100';
+    const twin = twinItems.find((it) => it.id === golden.itemId);
+    if (twin) twin.golden = true;
+  }
   return { twinItems, differences };
 }
 

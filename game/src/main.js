@@ -4,10 +4,10 @@
 // cloudy hints, rain/storm wrong-clicks, breeze lens). State: playing -> ledger -> next.
 import { MORNINGS, PANEL_W, PANEL_H, buildMorningItems, morningTimerSeconds } from './scenes.js';
 import { mutateMorning, quadrantName } from './mutations.js';
-import { drawPanel, drawPanelLabel, drawFoundMarker, drawWrongMark, rr, text, INK } from './render.js';
+import { drawPanel, drawPanelLabel, drawFoundMarker, drawWrongMark, drawGoldenChili, rr, text, INK } from './render.js';
 import { VIEW_W, VIEW_H, PANEL_Y, LEFT_X, RIGHT_X, drawBackground, drawTopBar, drawForecastStrip, drawBanner, drawLedger, drawFoundSpine, drawShop, mimiPose } from './hud.js';
 import { attachInput } from './input.js';
-import { basePoints, weatherRule, morningWorth, nextMultiplier, morningStars, questFor, questProgress, SHOP_ITEMS } from './score.js';
+import { basePoints, weatherRule, morningWorth, nextMultiplier, morningStars, questFor, questProgress, SHOP_ITEMS, GOLDEN_BONUS, FESTIVAL_COIN_BONUS, STEAL_SECONDS, reputationHearts } from './score.js';
 import { playFind, playWrong, playHint, playMorningClear, playBoss, toggleMute } from './audio.js';
 
 const canvas = document.getElementById('game');
@@ -27,6 +27,7 @@ const state = {
   ledger: [], lastBonus: 0, finished: false,
   coins: 0, extraHints: 0, extraTime: 0, lensBonus: 0, muted: false,
   cleanFinds: 0, bestClean: 0, questDone: false, foundOrder: [],
+  achievements: [], stealAt: 40, stolen: false,
   mouse: { x: 940, y: 360 }, magnifier: true, reticle: null,
   particles: [], popups: [], wrongMark: null, banner: null, popAt: {}, time: 0,
 };
@@ -49,11 +50,17 @@ function startMorning(index, keepScore = true) {
   state.timerTotal = morningTimerSeconds(index, state.difficulty) + state.extraTime;
   state.extraTime = 0;
   state.secondsLeft = state.timerTotal;
+  state.stealAt = Math.round(state.timerTotal * 0.45); // Raja steals 5s at this clock mark
+  state.stolen = false;
   state.phase = 'playing'; state.finished = false;
   state.particles = []; state.popups = []; state.wrongMark = null; state.popAt = {};
-  if (!keepScore) { state.score = 0; state.ledger = []; state.bestStreak = 0; state.coins = 0; state.lensBonus = 0; }
+  if (!keepScore) { state.score = 0; state.ledger = []; state.bestStreak = 0; state.coins = 0; state.lensBonus = 0; state.achievements = []; }
   if (state.morning.boss && !shot) playBoss();
   announce(`Morning ${index + 1}, ${state.morning.name}. Spot ${state.total} differences.`);
+}
+
+function unlock(id) {
+  if (!state.achievements.includes(id)) state.achievements.push(id);
 }
 
 function panelAt(x, y) {
@@ -81,14 +88,19 @@ function markAt(px, py, side) {
   if (hit) {
     hit.found = true;
     const mult = nextMultiplier(state.streak);
-    const points = basePoints(state.morning.boss) * mult;
+    const points = basePoints(state.morning.boss) * mult + (hit.golden ? GOLDEN_BONUS : 0);
     state.score += points;
     state.found += 1;
     state.foundOrder.push(hit.id);
-    state.coins += state.morning.boss ? 20 : 10;
+    state.coins += (state.morning.boss ? 20 : 10) + (state.morning.festival ? FESTIVAL_COIN_BONUS : 0);
+    unlock('first');
+    if (hit.golden) unlock('golden');
+    if (state.morning.festival) unlock('festival');
+    if (state.morning.boss) unlock('boss');
     state.cleanFinds += 1; state.bestClean = Math.max(state.bestClean, state.cleanFinds);
     state.streak += 1;
     state.bestStreak = Math.max(state.bestStreak, state.streak);
+    if (state.bestStreak >= 5) unlock('streak5');
     state.popAt[hit.id] = state.time;
     if (state.hintQuadrant === quadrantName(hit)) state.hintQuadrant = null;
     burst(hit.x, hit.y, 'left'); burst(hit.x, hit.y, 'right');
@@ -97,7 +109,7 @@ function markAt(px, py, side) {
     }
     const quest = questFor(state.morningIndex);
     if (!state.questDone && questProgress(quest, state) >= quest.target) {
-      state.questDone = true; state.coins += quest.reward;
+      state.questDone = true; state.coins += quest.reward; unlock('quest');
     }
     playFind(state.streak);
     state.banner = { text: `+${points} PTS`, sub: `${hit.label} · ${state.total - state.found} LEFT`, until: state.time + 1.1, color: '#1faa3d' };
@@ -124,7 +136,7 @@ function clearMorning() {
   state.score += state.lastBonus;
   const stars = morningStars({ wrong: state.wrong, hintsUsed: state.hintsUsed, secondsLeft: state.secondsLeft });
   const pointsBefore = state.ledger.reduce((sum, e) => sum + (e ? e.points : 0), 0);
-  state.ledger[state.morningIndex] = { stars, points: state.score - pointsBefore };
+  state.ledger[state.morningIndex] = { stars, points: state.score - pointsBefore, hearts: reputationHearts(state) };
   state.coins += 25 + stars * 10;
   state.finished = state.morningIndex >= 11;
   state.phase = state.finished ? 'finished' : 'shop';
@@ -166,9 +178,9 @@ attachInput(canvas, {
     if (state.phase === 'shop') {
       const card = SHOP_ITEMS.findIndex((item, i) => pos.x >= 250 + i * 275 && pos.x <= 505 + i * 275 && pos.y >= 272 && pos.y <= 462);
       if (card >= 0) { buy(SHOP_ITEMS[card].id); return; }
-      const diff = [0, 1, 2].find((i) => pos.x >= 390 + i * 175 && pos.x <= 550 + i * 175 && pos.y >= 528 && pos.y <= 570);
+      const diff = [0, 1, 2].find((i) => pos.x >= 390 + i * 175 && pos.x <= 550 + i * 175 && pos.y >= 544 && pos.y <= 584);
       if (diff !== undefined) { state.difficulty = ['easy', 'normal', 'hard'][diff]; return; }
-      if (pos.x >= 540 && pos.x <= 740 && pos.y >= 638 && pos.y <= 684) advance();
+      if (pos.x >= 540 && pos.x <= 740 && pos.y >= 626 && pos.y <= 670) advance();
       return;
     }
     if (state.phase !== 'playing') { advance(); return; }
@@ -202,7 +214,8 @@ function applyShot(name) {
   if (name === 'cover') {
     startMorning(3); // Fish Dock morning, hunt well under way
     state.score = 340; state.wrong = 1;
-    state.ledger = [{ stars: 3, points: 110 }, { stars: 3, points: 95 }, { stars: 2, points: 80 }];
+    state.achievements = ['first', 'quest', 'festival'];
+    state.ledger = [{ stars: 3, points: 110, hearts: 5 }, { stars: 3, points: 95, hearts: 4 }, { stars: 2, points: 80, hearts: 4 }];
     for (let i = 0; i < 4; i++) { state.differences[i].found = true; state.popAt[state.differences[i].id] = -10; }
     state.found = 4; state.streak = 2; state.bestStreak = 3; state.coins = 120; state.cleanFinds = 2; state.bestClean = 2; state.foundOrder = [0, 1, 2, 3]; // next find pays 40 x3 = 120
     state.secondsLeft = 47; state.timerTotal = 89;
@@ -226,9 +239,11 @@ function applyShot(name) {
   } else if (name === 'boss') {
     startMorning(11); // Raja Tikus himself: 12 differences, double points
     state.score = 2980;
-    state.ledger = Array.from({ length: 11 }, (_, i) => ({ stars: i % 3 === 2 ? 2 : 3, points: 220 + i * 18 }));
+    state.ledger = Array.from({ length: 11 }, (_, i) => ({ stars: i % 3 === 2 ? 2 : 3, points: 220 + i * 18, hearts: i % 3 === 2 ? 4 : 5 }));
     for (const i of [0, 1, 2, 7, 8]) { state.differences[i].found = true; state.popAt[state.differences[i].id] = -10; }
-    state.found = 5; state.streak = 3; state.bestStreak = 4; state.coins = 260; state.questDone = true; state.foundOrder = [0, 1, 2, 7, 8]; // next boss find pays 80 x4 = 320
+    state.found = 5; state.streak = 3; state.bestStreak = 5; state.coins = 260; state.questDone = true; state.foundOrder = [0, 1, 2, 7, 8]; // next boss find pays 80 x4 = 320
+    state.stolen = true; state.wrong = 1;
+    state.achievements = ['first', 'streak5', 'golden', 'quest', 'festival', 'boss'];
     state.hintsLeft = 1; state.hintsUsed = 1;
     state.secondsLeft = 14; state.timerTotal = 60; // bell urgency pulsing
     state.mouse = { x: LEFT_X + 411, y: PANEL_Y + 364 }; // lens on the extra chili
@@ -237,14 +252,18 @@ function applyShot(name) {
     }
   } else if (name === 'shop') {
     startMorning(3); // Fish Dock cleared: spend coins before Bread & Cake
-    state.score = 720; state.coins = 145; state.lastBonus = 94;
-    state.ledger = [{ stars: 3, points: 180 }, { stars: 3, points: 165 }, { stars: 2, points: 150 }, { stars: 3, points: 225 }];
+    state.score = 720; state.coins = 145; state.lastBonus = 94; state.wrong = 1; state.questDone = true;
+    state.achievements = ['first', 'golden', 'quest', 'festival'];
+    state.ledger = [{ stars: 3, points: 180, hearts: 5 }, { stars: 3, points: 165, hearts: 4 }, { stars: 2, points: 150, hearts: 4 }, { stars: 3, points: 225, hearts: 4 }];
     for (const d of state.differences) { d.found = true; state.popAt[d.id] = -10; }
     state.found = state.total; state.foundOrder = state.differences.map((d) => d.id);
+    state.secondsLeft = 47; state.timerTotal = 89; // 47s x +2/sec = the +94 time bonus
     state.phase = 'shop';
   } else if (name === 'ledger') {
     startMorning(11);
-    state.ledger = MORNINGS.map((m, i) => ({ stars: i % 3 === 2 ? 2 : 3, points: 420 + i * 35 }));
+    state.ledger = MORNINGS.map((m, i) => ({ stars: i % 3 === 2 ? 2 : 3, points: 420 + i * 35, hearts: i % 3 === 2 ? 4 : 5 }));
+    state.achievements = ['first', 'streak5', 'golden', 'quest', 'festival', 'boss'];
+    state.questDone = true; state.stolen = true;
     state.score = state.ledger.reduce((s, e) => s + e.points, 0);
     state.found = state.total; state.streak = 5; state.coins = 310; state.foundOrder = state.differences.map((d) => d.id); state.lastBonus = 78;
     for (const d of state.differences) { d.found = true; state.popAt[d.id] = -10; }
@@ -345,6 +364,9 @@ function draw() {
   }
   drawFoundSpine(ctx, state);
   drawMagnifier();
+  // golden chili redrawn over the lens so the +100 target always reads
+  const goldenDiff = state.differences.find((d) => d.golden && !d.found);
+  if (goldenDiff && state.phase === 'playing') drawGoldenChili(ctx, RIGHT_X + goldenDiff.x + 44, PANEL_Y + goldenDiff.y - 44);
   drawPanelLabel(ctx, LEFT_X, PANEL_Y, 'MIMI LEFT IT');
   drawPanelLabel(ctx, RIGHT_X, PANEL_Y, 'RAJA TIKUS DID IT');
   drawForecastStrip(ctx, state);
@@ -366,6 +388,15 @@ function frame(now) {
     state.time += dt;
     if (state.phase === 'playing') {
       state.secondsLeft -= dt;
+      // rival event: once per morning Raja Tikus steals 5 seconds at the
+      // clock mark shown on the strip, if differences still hide
+      if (!state.stolen && state.found < state.total && state.secondsLeft <= state.stealAt) {
+        state.stolen = true;
+        state.secondsLeft = Math.max(0, state.secondsLeft - STEAL_SECONDS);
+        state.banner = { text: 'RAJA STOLE 5s!', sub: 'The rat king grabbed the clock · keep spotting', until: state.time + 1.4, color: '#7c4dbd' };
+        playWrong();
+        announce('Raja Tikus stole 5 seconds.');
+      }
       if (state.secondsLeft <= 0) { state.secondsLeft = 0; state.phase = 'timeup'; playWrong(); }
     }
     for (const p of state.particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt; p.life -= dt; }
@@ -383,8 +414,8 @@ window.__mimi = {
     phase: state.phase, morning: state.morningIndex + 1, name: state.morning.name,
     found: state.found, total: state.total, left: state.total - state.found,
     streak: state.streak, score: state.score, secondsLeft: Math.ceil(state.secondsLeft), hintsLeft: state.hintsLeft, hintsMax: state.hintsMax,
-    weather: state.morning.weather, coins: state.coins, difficulty: state.difficulty, muted: state.muted, quest: questFor(state.morningIndex).label, questDone: state.questDone, lensBonus: state.lensBonus, extraHints: state.extraHints, extraTime: state.extraTime, worth: morningWorth({ streak: state.streak, boss: state.morning.boss, left: state.total - state.found, secondsLeft: state.secondsLeft, bonusPerSecond: weatherRule(state.morning.weather).bonusPerSecond }),
-    differences: state.differences.map((d) => ({ kind: d.kind, label: d.label, found: d.found, x: d.x, y: d.y })),
+    weather: state.morning.weather, festival: state.morning.festival || null, coins: state.coins, difficulty: state.difficulty, muted: state.muted, quest: questFor(state.morningIndex).label, questDone: state.questDone, lensBonus: state.lensBonus, extraHints: state.extraHints, extraTime: state.extraTime, hearts: reputationHearts(state), achievements: [...state.achievements], stealAt: state.stealAt, stolen: state.stolen, worth: morningWorth({ streak: state.streak, boss: state.morning.boss, left: state.total - state.found, secondsLeft: state.secondsLeft, bonusPerSecond: weatherRule(state.morning.weather).bonusPerSecond, goldenBonus: state.differences.some((d) => d.golden && !d.found) ? GOLDEN_BONUS : 0 }),
+    differences: state.differences.map((d) => ({ kind: d.kind, label: d.label, found: d.found, golden: !!d.golden, x: d.x, y: d.y })),
   }),
 };
 requestAnimationFrame(frame);

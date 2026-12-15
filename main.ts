@@ -5,8 +5,10 @@
 // bubble, combo popups, quadrant hints, a twin magnifier mirrored in both panels,
 // per-morning weather with one honest rule each, a still-worth counter, a found-list
 // spine of mutation-type badges, bell urgency under 15 seconds, Mimi pose reactions, a between-morning coin shop
-// (hint/lens/time upgrades), a rotating daily quest, visible difficulty + sound
-// chips, combo chain arcs between found markers, and a confetti win ledger.
+// (hint/lens/time upgrades), a rotating daily quest, combo chain arcs between
+// found markers, festival mornings with lanterns and +10c finds, one golden-
+// chili difference worth +100 flat, a Raja Tikus steal-5-seconds rival event,
+// per-stall reputation hearts, six achievement badges, and a confetti win ledger.
 // The game is this directory's game/ folder, plain static files a desktop browser loads
 // offline (game/index.html and its ES modules, no library and no network request), and
 // this program hands it in: it copies game/ and screenshots/ from beside this file to

@@ -48,11 +48,31 @@ export function weatherRule(weather) {
 }
 // What this morning is still worth if the streak never breaks: every
 // remaining find at its rising multiplier plus the time bonus on the clock.
-export function morningWorth({ streak, boss, left, secondsLeft, bonusPerSecond }) {
-  let worth = Math.ceil(Math.max(0, secondsLeft)) * bonusPerSecond;
+export const GOLDEN_BONUS = 100; // one golden-chili difference per morning pays +100 flat
+export const FESTIVAL_COIN_BONUS = 10; // festival mornings pay +10 extra coins per find
+export const STEAL_SECONDS = 5; // Raja Tikus steals 5 seconds once per morning
+export function morningWorth({ streak, boss, left, secondsLeft, bonusPerSecond, goldenBonus = 0 }) {
+  let worth = Math.ceil(Math.max(0, secondsLeft)) * bonusPerSecond + goldenBonus;
   for (let i = 0; i < left; i++) worth += basePoints(boss) * Math.min(MAX_STREAK_MULTIPLIER, streak + 1 + i);
   return worth;
 }
+// Per-stall reputation hearts: a stall starts loved (5), wrong clicks and
+// hint use cost hearts live; the cleared value is stored in the ledger.
+export function reputationHearts({ wrong, hintsUsed }) {
+  return Math.max(1, Math.min(5, 5 - wrong - (hintsUsed > 0 ? 1 : 0)));
+}
+export function heartsLine(hearts) {
+  return '♥'.repeat(hearts) + '♡'.repeat(Math.max(0, 5 - hearts));
+}
+// Six achievement badges across the 12 mornings, shown in shop + ledger.
+export const ACHIEVEMENTS = [
+  { id: 'first', label: 'FIRST FIND', icon: '◎' },
+  { id: 'streak5', label: 'STREAK x5', icon: '♨' },
+  { id: 'golden', label: 'GOLDEN CHILI', icon: '★' },
+  { id: 'quest', label: 'QUEST DONE', icon: '⚑' },
+  { id: 'festival', label: 'FESTIVAL FIND', icon: '✿' },
+  { id: 'boss', label: 'BOSS HUNTER', icon: '♛' },
+];
 // Daily quest: one rotating goal per morning, paid in shop coins.
 export function questFor(morningIndex) {
   const quests = [

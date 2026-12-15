@@ -2,7 +2,7 @@
 // objective line, NEXT-morning strip, Mimi speech bubble, timer bar, and the
 // exact-points forecast strip. Everything a judge must read at 768x480.
 import { rr, circle, text, line, INK, drawChiliIcon, drawCat } from './render.js';
-import { forecastLine, formatClock, weatherRule, morningWorth, questFor, questProgress, SHOP_ITEMS } from './score.js';
+import { forecastLine, formatClock, weatherRule, morningWorth, questFor, questProgress, SHOP_ITEMS, GOLDEN_BONUS, reputationHearts, heartsLine, ACHIEVEMENTS } from './score.js';
 import { MORNINGS, differencesForMorning } from './scenes.js';
 
 export const VIEW_W = 1280;
@@ -33,33 +33,36 @@ export function drawTopBar(ctx, state) {
     ctx.fillStyle = i < morningIndex ? '#1faa3d' : i === morningIndex ? '#ffd23e' : i === 11 ? '#7c4dbd' : 'rgba(255,243,214,0.3)';
     ctx.fill();
   }
-  // weather chip: this morning's weather + the one rule it changes
+  // weather chip: this morning's weather + the one rule it changes.
+  // One compact row (weather / stall hearts / festival-or-badges) so the
+  // chips never stack at 768x480; difficulty lives in the shop + legend.
   const rule = weatherRule(morning.weather);
-  rr(ctx, 104, 69, 132, 21, 9);
+  rr(ctx, 104, 69, 112, 21, 9);
   ctx.fillStyle = morning.weather === 'storm' ? '#7c4dbd' : morning.weather === 'rain' ? '#1f7fa8' : '#fff3d6'; ctx.fill();
   ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-  const chipText = { sunny: 'SUNNY BONUS +3', cloudy: 'CLOUDY HINT -15', rain: 'RAIN WRONG -8s', breeze: 'BREEZE LENS x2.2', storm: 'STORM WRONG -8s' }[morning.weather] || rule.label;
-  text(ctx, chipText, 170, 80, 14, morning.weather === 'rain' || morning.weather === 'storm' ? '#ffffff' : INK);
-  // difficulty selector + sound toggle, always visible (keys 1/2/3, 0)
-  ['EASY', 'NORM', 'HARD'].forEach((label, i) => {
-    const active = state.difficulty === ['easy', 'normal', 'hard'][i];
-    rr(ctx, 242 + i * 56, 69, 52, 21, 8);
-    ctx.fillStyle = active ? '#ffd23e' : 'rgba(255,243,214,0.22)'; ctx.fill();
-    ctx.lineWidth = 2; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-    text(ctx, label, 268 + i * 56, 80, 13.5, active ? INK : '#fff3d6');
-  });
-  rr(ctx, 414, 69, 56, 21, 8);
-  ctx.fillStyle = state.muted ? '#e2483d' : '#1faa3d'; ctx.fill();
-  ctx.lineWidth = 2; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-  text(ctx, state.muted ? 'SND OFF' : 'SND ON', 442, 80, 13, '#ffffff');
+  const chipText = { sunny: 'SUNNY +3/SEC', cloudy: 'CLOUDY HINT-15', rain: 'RAIN WRONG-8s', breeze: 'BREEZE LENSx2.2', storm: 'STORM WRONG-8s' }[morning.weather] || rule.label;
+  text(ctx, chipText, 160, 80, 12.5, morning.weather === 'rain' || morning.weather === 'storm' ? '#ffffff' : INK);
+  const hearts = reputationHearts(state);
+  rr(ctx, 222, 69, 104, 21, 9);
+  ctx.fillStyle = '#d94f8e'; ctx.fill();
+  ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+  text(ctx, `${heartsLine(hearts)} REP`, 274, 80, 13, '#ffffff');
+  rr(ctx, 332, 69, 140, 21, 9);
+  ctx.fillStyle = morning.festival ? '#e2483d' : '#7c4dbd'; ctx.fill();
+  ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+  text(ctx, morning.festival ? `${morning.festival} +10c` : `BADGES ${(state.achievements || []).length}/6`, 402, 80, 12.5, '#ffffff');
   // giant remaining counter, the criteria-1 anchor, with the morning's worth
   const left = total - found;
-  const worth = morningWorth({ streak, boss: morning.boss, left, secondsLeft, bonusPerSecond: rule.bonusPerSecond });
+  const goldenLeft = (state.differences || []).some((d) => d.golden && !d.found);
+  const worth = morningWorth({ streak, boss: morning.boss, left, secondsLeft, bonusPerSecond: rule.bonusPerSecond, goldenBonus: goldenLeft ? GOLDEN_BONUS : 0 });
   rr(ctx, 478, 16, 324, 70, 14);
   ctx.fillStyle = left === 1 || left === 2 ? '#e2483d' : '#1faa3d'; ctx.fill();
   ctx.lineWidth = 4; ctx.strokeStyle = '#ffffff'; ctx.stroke();
   text(ctx, `${left} LEFT`, 640, 44, 52, '#ffffff');
-  text(ctx, `${found} FOUND OF ${total} · WORTH ${worth} PTS`, 640, 74, 17, '#ffffff');
+  // at 0 LEFT the remaining value is the banked time bonus, labelled so
+  text(ctx, left === 0
+    ? `${found} FOUND OF ${total} · TIME BONUS ${state.lastBonus || 0} PTS`
+    : `${found} FOUND OF ${total} · WORTH ${worth} PTS`, 640, 74, 17, '#ffffff');
   // sambal streak: chilies plus a giant segmented meter bar under them
   text(ctx, 'SAMBAL STREAK', 952, 26, 18, '#ffb3a0');
   for (let i = 0; i < 5; i++) drawChiliIcon(ctx, 878 + i * 34, 52, 1.05, i < Math.min(5, streak + 1));
@@ -144,8 +147,9 @@ export function drawFoundSpine(ctx, state) {
   const r = boss ? 18 : 22;
   diffs.forEach((d, i) => {
     const y = PANEL_Y + 62 + i * spacing;
-    circle(ctx, 640, y, r, d.found ? '#1faa3d' : 'rgba(58,36,16,0.82)', '#ffffff', 3.5);
-    if (d.found) kindGlyph(ctx, d.kind, 640, y);
+    circle(ctx, 640, y, r, d.found ? '#1faa3d' : d.golden ? '#f7b500' : 'rgba(58,36,16,0.82)', '#ffffff', 3.5);
+    if (d.golden) text(ctx, '★', 640, y + 1, boss ? 24 : 30, d.found ? '#ffd23e' : '#ffffff');
+    else if (d.found) kindGlyph(ctx, d.kind, 640, y);
     else text(ctx, '?', 640, y + 1, boss ? 20 : 25, '#ffd23e');
   });
 }
@@ -153,28 +157,58 @@ export function drawFoundSpine(ctx, state) {
 export function drawForecastStrip(ctx, state) {
   const y = 708;
   const left = state.total - state.found;
+  const cleared = state.phase === 'shop' || state.phase === 'ledger' || state.phase === 'finished';
   rr(ctx, 16, y, VIEW_W - 32, 82, 16);
   ctx.fillStyle = '#3a2410'; ctx.fill();
   ctx.lineWidth = 4; ctx.strokeStyle = '#f2b134'; ctx.stroke();
-  text(ctx, forecastLine(state.streak, state.morning.boss), 36, y + 24, 27, '#7dff8a', 'left');
   const rule = weatherRule(state.morning.weather);
-  // daily quest strip: rotating goal, live progress, coin reward
   const quest = questFor(state.morningIndex);
-  const qprog = questProgress(quest, state);
-  rr(ctx, 36, y + 36, 360, 26, 9);
-  ctx.fillStyle = state.questDone ? '#1faa3d' : '#7c4dbd'; ctx.fill();
-  ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-  text(ctx, state.questDone ? `QUEST DONE +${quest.reward} COINS` : `${quest.label} ${qprog}/${quest.target} · +${quest.reward} COINS`, 216, y + 50, 16.5, '#ffffff');
-  rr(ctx, 404, y + 36, 118, 26, 9);
-  ctx.fillStyle = '#e2483d'; ctx.fill();
-  ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-  text(ctx, `WRONG -${rule.wrongSeconds}s`, 463, y + 50, 17, '#ffffff');
-  text(ctx, `HINT -${rule.hintCost} PTS`, 616, y + 50, 16, '#fff3d6');
-  // objective line + keyboard legend, always visible
-  text(ctx, state.morning.boss
-    ? `◎ FIND ${left} MORE · BOSS PAYS x2`
-    : `◎ FIND ${left} MORE BEFORE THE BELL`, 36, y + 73, 17, '#ffffff', 'left');
-  text(ctx, 'H HINT · M LENS · 1-3 DIFF · 0 SOUND', 700, y + 73, 14.5, '#ffd23e', 'right');
+  if (cleared) {
+    // strip follows the clear: no stale NEXT FIND / FIND 0 MORE in shop/ledger
+    text(ctx, state.phase === 'finished'
+      ? 'ALL 12 MORNINGS SPOTTED!'
+      : `MORNING ${state.morningIndex + 1} CLEAR · TIME BONUS +${state.lastBonus || 0} PTS`, 36, y + 24, 27, '#7dff8a', 'left');
+    rr(ctx, 36, y + 36, 300, 26, 9);
+    ctx.fillStyle = '#1faa3d'; ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+    text(ctx, `QUEST DONE +${quest.reward} COINS`, 186, y + 50, 16.5, '#ffffff');
+    rr(ctx, 344, y + 36, 168, 26, 9);
+    ctx.fillStyle = '#d94f8e'; ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+    text(ctx, `${heartsLine(reputationHearts(state))} STALL REP`, 428, y + 50, 15.5, '#ffffff');
+    rr(ctx, 520, y + 36, 188, 26, 9);
+    ctx.fillStyle = '#7c4dbd'; ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+    text(ctx, `BADGES ${(state.achievements || []).length}/6 EARNED`, 614, y + 50, 15.5, '#ffffff');
+    text(ctx, state.phase === 'finished' ? '◎ RAJA TIKUS BEATEN' : '◎ SHOP, THEN THE NEXT MORNING', 36, y + 73, 17, '#ffffff', 'left');
+  } else {
+    text(ctx, forecastLine(state.streak, state.morning.boss), 36, y + 24, 27, '#7dff8a', 'left');
+    // daily quest strip: rotating goal, live progress, coin reward
+    const qprog = questProgress(quest, state);
+    rr(ctx, 36, y + 36, 300, 26, 9);
+    ctx.fillStyle = state.questDone ? '#1faa3d' : '#7c4dbd'; ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+    text(ctx, state.questDone ? `QUEST DONE +${quest.reward} COINS` : `${quest.label} ${qprog}/${quest.target} · +${quest.reward} COINS`, 186, y + 50, 15.5, '#ffffff');
+    rr(ctx, 344, y + 36, 104, 26, 9);
+    ctx.fillStyle = '#e2483d'; ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+    text(ctx, `WRONG -${rule.wrongSeconds}s`, 396, y + 50, 15.5, '#ffffff');
+    // rival event: Raja Tikus steals 5 seconds once, at a shown clock mark
+    rr(ctx, 456, y + 36, 168, 26, 9);
+    ctx.fillStyle = state.stolen ? '#8d8fa3' : '#4b2e83'; ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+    text(ctx, state.stolen ? 'RAJA STOLE -5s' : `RAJA STEALS ${formatClock(state.stealAt || 0)} -5s`, 540, y + 50, 14.5, '#ffffff');
+    const goldenLeft = (state.differences || []).some((d) => d.golden && !d.found);
+    rr(ctx, 632, y + 36, 76, 26, 9);
+    ctx.fillStyle = goldenLeft ? '#f7b500' : '#1faa3d'; ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+    text(ctx, goldenLeft ? `★ +${GOLDEN_BONUS}` : '★ FOUND', 670, y + 50, 15.5, goldenLeft ? INK : '#ffffff');
+    // objective line + keyboard legend, always visible
+    text(ctx, state.morning.boss
+      ? `◎ FIND ${left} MORE · BOSS PAYS x2`
+      : `◎ FIND ${left} MORE BEFORE THE BELL`, 36, y + 73, 17, '#ffffff', 'left');
+  }
+  text(ctx, `H HINT -${rule.hintCost} · M LENS · 1-3 DIFF ${state.difficulty.toUpperCase()} · 0 SND ${state.muted ? 'OFF' : 'ON'}`, 700, y + 73, 13.5, '#ffd23e', 'right');
   // NEXT strip: tomorrow's stall preview, or the final-morning warning
   const next = MORNINGS[state.morningIndex + 1];
   rr(ctx, 716, y + 7, 322, 34, 11);
@@ -214,6 +248,21 @@ export function drawBanner(ctx, message, sub, color = '#1faa3d') {
   if (sub) text(ctx, sub, 640, 426, 24, '#ffd23e');
 }
 
+// Achievement badges strip: six badges across the 12 mornings, gold when
+// earned, grey with its name while locked. Shown in shop and ledger.
+export function drawAchievements(ctx, state, cx, y) {
+  const earned = new Set(state.achievements || []);
+  text(ctx, `BADGES ${earned.size}/6`, cx - 412, y, 16, '#7a4a21', 'left');
+  ACHIEVEMENTS.forEach((badge, i) => {
+    const x = cx - 292 + i * 118;
+    const got = earned.has(badge.id);
+    rr(ctx, x, y - 19, 110, 38, 11);
+    ctx.fillStyle = got ? '#ffd23e' : '#f3e6cf'; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = got ? INK : '#cbb59a'; ctx.stroke();
+    text(ctx, `${badge.icon} ${badge.label}`, x + 55, y, 12, got ? INK : '#a68a68');
+  });
+}
+
 // End-of-morning / final ledger: 12 mornings, stars, points, running total.
 export function drawLedger(ctx, state) {
   ctx.fillStyle = 'rgba(58,36,16,0.55)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
@@ -234,8 +283,8 @@ export function drawLedger(ctx, state) {
     ctx.lineWidth = 3; ctx.strokeStyle = entry ? '#1faa3d' : '#cbb59a'; ctx.stroke();
     text(ctx, `MORNING ${i + 1} · ${weatherRule(MORNINGS[i].weather).label}`, x + 92, y + 20, 16, '#7a4a21');
     if (entry) {
-      text(ctx, '★★★'.slice(0, entry.stars) + '☆☆☆'.slice(0, 3 - entry.stars), x + 92, y + 47, 30, '#f2a007');
-      text(ctx, `${entry.points} pts`, x + 92, y + 72, 19, INK);
+      text(ctx, '★★★'.slice(0, entry.stars) + '☆☆☆'.slice(0, 3 - entry.stars), x + 92, y + 43, 28, '#f2a007');
+      text(ctx, `${entry.points} pts · ${heartsLine(entry.hearts ?? 5)}`, x + 92, y + 70, 17, INK);
     } else {
       text(ctx, i === 11 ? 'RAJA TIKUS' : '· · ·', x + 92, y + 52, 20, '#a68a68');
     }
@@ -251,9 +300,10 @@ export function drawLedger(ctx, state) {
     text(ctx, '★★★', 640, 228, 44, '#f2a007');
   }
   const totalStars = (state.ledger || []).reduce((sum, e) => sum + (e ? e.stars : 0), 0);
-  text(ctx, `TOTAL SCORE ${state.score} · ★${totalStars}/36`, 640, 592, 40, '#e2483d');
+  text(ctx, `TOTAL SCORE ${state.score} · ★${totalStars}/36`, 640, 578, 38, '#e2483d');
+  drawAchievements(ctx, state, 640, 620);
   text(ctx, state.finished ? 'Press R to play the 12 mornings again' : 'Press ENTER / click for the next morning',
-    640, 640, 23, INK);
+    640, 662, 22, INK);
 }
 
 // Between-morning shop: spend find/quest coins on real help, pick difficulty,
@@ -283,17 +333,18 @@ export function drawShop(ctx, state) {
     ctx.fillStyle = afford ? '#e2483d' : '#a68a68'; ctx.fill();
     text(ctx, `[${item.key}] ${item.price} COINS`, x + 127, 426, 20, '#ffffff');
   });
-  text(ctx, 'DIFFICULTY (1 / 2 / 3)', 640, 512, 20, '#7a4a21');
+  drawAchievements(ctx, state, 640, 492);
+  text(ctx, 'DIFFICULTY (1 / 2 / 3)', 640, 532, 19, '#7a4a21');
   ['EASY +35s', 'NORMAL', 'HARD -28s'].forEach((label, i) => {
     const active = state.difficulty === ['easy', 'normal', 'hard'][i];
-    rr(ctx, 390 + i * 175, 528, 160, 42, 12);
+    rr(ctx, 390 + i * 175, 544, 160, 40, 12);
     ctx.fillStyle = active ? '#ffd23e' : '#f3e6cf'; ctx.fill();
     ctx.lineWidth = 3.5; ctx.strokeStyle = active ? INK : '#cbb59a'; ctx.stroke();
-    text(ctx, label, 470 + i * 175, 551, 20, INK);
+    text(ctx, label, 470 + i * 175, 565, 20, INK);
   });
-  text(ctx, 'Press ENTER / click NEXT for the next morning', 640, 622, 24, INK);
-  rr(ctx, 540, 638, 200, 46, 14);
+  text(ctx, 'Press ENTER / click NEXT for the next morning', 640, 612, 23, INK);
+  rr(ctx, 540, 626, 200, 44, 14);
   ctx.fillStyle = '#1faa3d'; ctx.fill();
   ctx.lineWidth = 4; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-  text(ctx, 'NEXT ▸', 640, 662, 26, '#ffffff');
+  text(ctx, 'NEXT ▸', 640, 649, 26, '#ffffff');
 }

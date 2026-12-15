@@ -436,6 +436,49 @@ function drawWeather(ctx, weather, pulse) {
   }
 }
 
+// Festival mornings hang a lantern string over the stall, identical in
+// both panels (never a difference); festival finds pay +10 extra coins.
+function drawFestival(ctx, festival) {
+  if (!festival) return;
+  const cols = ['#e2483d', '#f2b134', '#d94f8e', '#1f7fa8', '#3d9b4f'];
+  ctx.beginPath(); ctx.moveTo(6, 104);
+  ctx.quadraticCurveTo(300, 140, 594, 104);
+  ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+  for (let i = 0; i < 7; i++) {
+    const t = (i + 0.5) / 7;
+    const x = 6 + t * 588;
+    const y = (1 - t) * (1 - t) * 104 + 2 * (1 - t) * t * 140 + t * t * 104;
+    line(ctx, x, y, x, y + 12, INK, 3);
+    ellipse(ctx, x, y + 30, 17, 20, cols[i % cols.length]);
+    line(ctx, x - 17, y + 30, x + 17, y + 30, 'rgba(255,255,255,0.65)', 3);
+    line(ctx, x, y + 50, x, y + 64, '#f2a007', 4);
+    circle(ctx, x, y + 30, 5, '#ffd23e', null);
+  }
+}
+// The golden chili bunch Raja Tikus hangs on one difference, right panel
+// only: gold chilies with sparkles, worth +100 flat when found.
+export function drawGoldenChili(ctx, x, y) {
+  const glow = ctx.createRadialGradient(x, y, 4, x, y, 52);
+  glow.addColorStop(0, 'rgba(255,210,62,0.75)'); glow.addColorStop(1, 'rgba(255,210,62,0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(x, y, 52, 0, Math.PI * 2); ctx.fill();
+  for (const [dx, rot] of [[-16, -0.5], [0, 0], [16, 0.5]]) {
+    ctx.save(); ctx.translate(x + dx, y); ctx.rotate(rot);
+    ctx.beginPath();
+    ctx.moveTo(0, -24);
+    ctx.quadraticCurveTo(22, -10, 17, 22);
+    ctx.quadraticCurveTo(6, 8, -6, -8);
+    ctx.closePath();
+    ctx.fillStyle = '#f7b500'; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+    line(ctx, 0, -24, 7, -34, '#2e8b4f', 6);
+    ctx.restore();
+  }
+  for (const [dx, dy] of [[-34, -26], [34, -20], [-28, 24], [30, 26]]) {
+    text(ctx, '✦', x + dx, y + dy, 22, '#f7b500');
+  }
+}
+
 // Draw one whole panel at (ox, oy). items already include any mutations.
 export function drawPanel(ctx, ox, oy, morning, items, opts = {}) {
   ctx.save();
@@ -473,6 +516,7 @@ export function drawPanel(ctx, ox, oy, morning, items, opts = {}) {
     ctx.beginPath(); ctx.arc(i * 50 + 25, 204, 15, 0, Math.PI);
     ctx.fillStyle = i % 2 ? a : b; ctx.fill(); ctx.stroke();
   }
+  drawFestival(ctx, morning.festival);
   // items in scene order (sky first, counter last)
   for (const it of items) {
     if (it.hidden) continue;
@@ -487,6 +531,9 @@ export function drawPanel(ctx, ox, oy, morning, items, opts = {}) {
       DRAW[copy.kind](ctx, copy, morning, opts);
       ctx.restore();
     }
+  }
+  for (const it of items) {
+    if (it.golden && !it.hidden) drawGoldenChili(ctx, it.x + 44, it.y - 44);
   }
   drawWeather(ctx, morning.weather, opts.pulse || 0);
   if (opts.hintQuadrant) drawHintQuadrant(ctx, opts.hintQuadrant, opts.pulse || 0);
