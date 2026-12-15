@@ -16,17 +16,21 @@ every find pays double.
 
 - **Click** a difference in either panel. Found differences get a green
   ring and check on **both** panels; the giant counter shows how many are left.
-- **Sambal streak** — consecutive finds raise the multiplier ×1 → ×5.
-  A wrong click costs **−5 seconds** and puts the streak out.
+- **Sambal streak** — consecutive finds raise the multiplier ×1 → ×5,
+  shown as lit chilies, a segmented meter, and a giant flickering flame
+  behind the ×N that grows with the multiplier. A wrong click costs
+  **−5 seconds** and puts the streak out.
 - **Exact forecast** — the strip always shows the maths:
   `NEXT FIND 120 = 40 BASE x3 STREAK` (boss: `80 BOSS BASE`), hint −30,
   clear bonus +2/sec left. A 12-segment strip tracks the mornings, a giant
   SCORE pill tracks points, and earned stars show as ★n/36.
-- **Objective + NEXT strip** — the bottom bar always states the objective
-  (`FIND 3 MORE BEFORE THE BELL`), a red `WRONG -5s` penalty pill, tomorrow's
-  stall preview (`NEXT ▸ M5 BREAD & CAKE · 7 DIFFS`), and Mimi's speech
-  bubble reacting to how many differences remain. Finds pop floating
-  `+points` combo badges off both markers.
+- **Objective + tomorrow forecast** — the bottom bar always states the
+  objective (`FIND 3 MORE BEFORE THE BELL`), a red `WRONG -5s` penalty pill,
+  tomorrow's forecast with its weather and festival
+  (`NEXT ▸ M5 BREAD & CAKE · CLOUDY · 7 DIFFS`, boss morning warns
+  `BOSS RAJA TIKUS · STORM · 12 DIFFS`), and Mimi's speech bubble reacting
+  to how many differences remain. Finds pop floating `+points` combo
+  badges off both markers.
 - **H** — quadrant hint (3 per morning, −30 pts): a dashed quadrant lights up.
 - **M** — **twin magnifier**: the same 1.8× lens mirrored in both panels
   at the cursor's spot, so a difference can be compared inside the lenses.
@@ -68,9 +72,10 @@ every find pays double.
   the ledger), and six achievement badges (first find, streak ×5, golden
   chili, quest, festival find, boss hunter) fill in across the 12 mornings
   in the shop and ledger.
-- Clear a morning for stars and a ledger entry (weather + stars + points +
-  hearts per morning); clear all 12 to beat Raja Tikus under a confetti
-  win screen. The bottom strip follows the clear (`MORNING 4 CLEAR · TIME
+- Clear a morning for stars — they pop in one by one beside the shop title
+  (gold earned, grey locked) — and a ledger entry (weather + stars +
+  points + hearts per morning); clear all 12 to beat Raja Tikus under a
+  confetti win screen with bouncing clear stars. The bottom strip follows the clear (`MORNING 4 CLEAR · TIME
   BONUS +94 PTS`, quest DONE) instead of stale hunt text.
 
 Deterministic seeded scenes, canvas vector art, WebAudio pops and chimes,

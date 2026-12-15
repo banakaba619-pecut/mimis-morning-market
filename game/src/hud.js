@@ -1,6 +1,7 @@
-// HUD: giant remaining counter, sambal streak flames, giant SCORE pill,
-// objective line, NEXT-morning strip, Mimi speech bubble, timer bar, and the
-// exact-points forecast strip. Everything a judge must read at 768x480.
+// HUD: giant remaining counter, sambal streak flame, giant SCORE pill,
+// objective line, tomorrow-forecast strip, Mimi speech bubble, timer bar,
+// animated clear stars, and the exact-points forecast strip. Everything a
+// judge must read at 768x480.
 import { rr, circle, text, line, INK, drawChiliIcon, drawCat } from './render.js';
 import { forecastLine, formatClock, weatherRule, morningWorth, questFor, questProgress, SHOP_ITEMS, GOLDEN_BONUS, reputationHearts, heartsLine, ACHIEVEMENTS } from './score.js';
 import { MORNINGS, differencesForMorning } from './scenes.js';
@@ -10,6 +11,47 @@ export const VIEW_H = 800;
 export const PANEL_Y = 104;
 export const LEFT_X = 24;
 export const RIGHT_X = 656;
+
+// Giant layered flame behind the streak multiplier: grows and flickers
+// with the multiplier, so a hot sambal streak reads across the room.
+function drawStreakFlame(ctx, cx, cy, mult, time) {
+  const flick = 1 + 0.07 * Math.sin((time || 0) * 11) + 0.04 * Math.sin((time || 0) * 23 + 1);
+  const h = (34 + mult * 9) * flick;
+  const w = 17 + mult * 5;
+  const layers = [['#e2483d', 1], ['#f2762e', 0.72], ['#ffd23e', 0.45]];
+  for (const [color, s] of layers) {
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - h * s);
+    ctx.quadraticCurveTo(cx + w * s, cy - h * 0.25 * s, cx + w * 0.72 * s, cy + h * 0.32 * s);
+    ctx.quadraticCurveTo(cx + w * 0.4 * s, cy + h * 0.52 * s, cx, cy + h * 0.52 * s);
+    ctx.quadraticCurveTo(cx - w * 0.4 * s, cy + h * 0.52 * s, cx - w * 0.72 * s, cy + h * 0.32 * s);
+    ctx.quadraticCurveTo(cx - w * s, cy - h * 0.25 * s, cx, cy - h * s);
+    ctx.closePath();
+    ctx.fillStyle = color; ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(58,36,16,0.65)'; ctx.stroke();
+  }
+}
+
+// Clear stars pop in one by one and keep bouncing: earned gold, locked grey.
+function drawClearStars(ctx, cx, y, earned, time, size = 42) {
+  for (let i = 0; i < 3; i++) {
+    const pop = 1 + 0.22 * Math.max(0, Math.sin((time || 0) * 4 - i * 1.1));
+    const got = i < earned;
+    text(ctx, got ? '★' : '☆', cx + (i - 1) * (size + 14), y, size * (got ? pop : 1),
+      got ? '#f2a007' : '#cbb59a');
+  }
+}
+
+// Fit one line inside a pixel width: largest size that fits, floor 13.
+function fitText(ctx, str, x, y, maxSize, maxWidth, color) {
+  let size = maxSize;
+  ctx.font = `800 ${size}px "Trebuchet MS", Verdana, sans-serif`;
+  while (size > 13 && ctx.measureText(str).width > maxWidth) {
+    size -= 0.5;
+    ctx.font = `800 ${size}px "Trebuchet MS", Verdana, sans-serif`;
+  }
+  text(ctx, str, x, y, size, color);
+}
 
 export function drawBackground(ctx) {
   const g = ctx.createLinearGradient(0, 0, 0, VIEW_H);
@@ -41,7 +83,7 @@ export function drawTopBar(ctx, state) {
   ctx.fillStyle = morning.weather === 'storm' ? '#7c4dbd' : morning.weather === 'rain' ? '#1f7fa8' : '#fff3d6'; ctx.fill();
   ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
   const chipText = { sunny: 'SUNNY +3/SEC', cloudy: 'CLOUDY HINT-15', rain: 'RAIN WRONG-8s', breeze: 'BREEZE LENSx2.2', storm: 'STORM WRONG-8s' }[morning.weather] || rule.label;
-  text(ctx, chipText, 160, 80, 12.5, morning.weather === 'rain' || morning.weather === 'storm' ? '#ffffff' : INK);
+  text(ctx, chipText, 160, 80, 13, morning.weather === 'rain' || morning.weather === 'storm' ? '#ffffff' : INK);
   const hearts = reputationHearts(state);
   rr(ctx, 222, 69, 104, 21, 9);
   ctx.fillStyle = '#d94f8e'; ctx.fill();
@@ -50,7 +92,7 @@ export function drawTopBar(ctx, state) {
   rr(ctx, 332, 69, 140, 21, 9);
   ctx.fillStyle = morning.festival ? '#e2483d' : '#7c4dbd'; ctx.fill();
   ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-  text(ctx, morning.festival ? `${morning.festival} +10c` : `BADGES ${(state.achievements || []).length}/6`, 402, 80, 12.5, '#ffffff');
+  text(ctx, morning.festival ? `${morning.festival} +10c` : `BADGES ${(state.achievements || []).length}/6`, 402, 80, 13, '#ffffff');
   // giant remaining counter, the criteria-1 anchor, with the morning's worth
   const left = total - found;
   const goldenLeft = (state.differences || []).some((d) => d.golden && !d.found);
@@ -62,11 +104,13 @@ export function drawTopBar(ctx, state) {
   // at 0 LEFT the remaining value is the banked time bonus, labelled so
   text(ctx, left === 0
     ? `${found} FOUND OF ${total} · TIME BONUS ${state.lastBonus || 0} PTS`
-    : `${found} FOUND OF ${total} · WORTH ${worth} PTS`, 640, 74, 17, '#ffffff');
-  // sambal streak: chilies plus a giant segmented meter bar under them
+    : `${found} FOUND OF ${total} · WORTH ${worth} PTS`, 640, 74, 18, '#ffffff');
+  // sambal streak: chilies, a giant flame behind the multiplier, meter bar
+  const mult = Math.min(5, streak + 1);
   text(ctx, 'SAMBAL STREAK', 952, 26, 18, '#ffb3a0');
-  for (let i = 0; i < 5; i++) drawChiliIcon(ctx, 878 + i * 34, 52, 1.05, i < Math.min(5, streak + 1));
-  text(ctx, `x${Math.min(5, streak + 1)}`, 1072, 52, 40, '#ff7a4d');
+  for (let i = 0; i < 5; i++) drawChiliIcon(ctx, 878 + i * 34, 52, 1.05, i < mult);
+  drawStreakFlame(ctx, 1072, 46, mult, state.time);
+  text(ctx, `x${mult}`, 1072, 54, 36, '#ffffff');
   for (let i = 0; i < 5; i++) {
     rr(ctx, 842 + i * 52, 78, 48, 9, 4);
     ctx.fillStyle = i < Math.min(5, streak + 1) ? (i >= 3 ? '#e2483d' : '#f2762e') : 'rgba(255,243,214,0.25)';
@@ -76,9 +120,9 @@ export function drawTopBar(ctx, state) {
   rr(ctx, 1104, 14, 158, 46, 14);
   ctx.fillStyle = '#ffd23e'; ctx.fill();
   ctx.lineWidth = 4; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-  text(ctx, `SCORE ${score}`, 1183, 38, 24, INK);
+  text(ctx, `SCORE ${score}`, 1183, 38, 25, INK);
   const stars = (state.ledger || []).reduce((sum, e) => sum + (e ? e.stars : 0), 0);
-  text(ctx, `${state.coins || 0}c · HINTS ${'●'.repeat(hintsLeft)}${'○'.repeat(Math.max(0, (hintsMax || 3) - hintsLeft))} ★${stars}/36`, 1183, 74, 13.5, '#fff3d6');
+  text(ctx, `${state.coins || 0}c · HINTS ${'●'.repeat(hintsLeft)}${'○'.repeat(Math.max(0, (hintsMax || 3) - hintsLeft))} ★${stars}/36`, 1183, 74, 14, '#fff3d6');
   // timer bar under the top bar, red as it drains
   const frac = Math.max(0, Math.min(1, secondsLeft / timerTotal));
   rr(ctx, 16, 94, VIEW_W - 32, 0, 0);
@@ -182,7 +226,7 @@ export function drawForecastStrip(ctx, state) {
     text(ctx, `BADGES ${(state.achievements || []).length}/6 EARNED`, 614, y + 50, 15.5, '#ffffff');
     text(ctx, state.phase === 'finished' ? '◎ RAJA TIKUS BEATEN' : '◎ SHOP, THEN THE NEXT MORNING', 36, y + 73, 17, '#ffffff', 'left');
   } else {
-    text(ctx, forecastLine(state.streak, state.morning.boss), 36, y + 24, 27, '#7dff8a', 'left');
+    text(ctx, forecastLine(state.streak, state.morning.boss), 36, y + 24, 28, '#7dff8a', 'left');
     // daily quest strip: rotating goal, live progress, coin reward
     const qprog = questProgress(quest, state);
     rr(ctx, 36, y + 36, 300, 26, 9);
@@ -208,21 +252,22 @@ export function drawForecastStrip(ctx, state) {
       ? `◎ FIND ${left} MORE · BOSS PAYS x2`
       : `◎ FIND ${left} MORE BEFORE THE BELL`, 36, y + 73, 17, '#ffffff', 'left');
   }
-  text(ctx, `H HINT -${rule.hintCost} · M LENS · 1-3 DIFF ${state.difficulty.toUpperCase()} · 0 SND ${state.muted ? 'OFF' : 'ON'}`, 700, y + 73, 13.5, '#ffd23e', 'right');
-  // NEXT strip: tomorrow's stall preview, or the final-morning warning
+  text(ctx, `H HINT -${rule.hintCost} · M LENS · 1-3 ${state.difficulty.toUpperCase()} · ${state.muted ? '✕ SND OFF' : '♪ SND ON'} (0)`, 692, y + 73, 14, '#ffd23e', 'right');
+  // Tomorrow forecast: next stall + its weather (+ festival) + diff count,
+  // so tomorrow's rule change is known before the bell, not after it.
   const next = MORNINGS[state.morningIndex + 1];
-  rr(ctx, 716, y + 7, 322, 34, 11);
+  rr(ctx, 700, y + 7, 338, 34, 11);
   ctx.fillStyle = next && next.boss ? '#7c4dbd' : '#1f7fa8'; ctx.fill();
   ctx.lineWidth = 3; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-  text(ctx, next
-    ? `NEXT ▸ M${state.morningIndex + 2} ${next.name.toUpperCase()} · ${differencesForMorning(state.morningIndex + 1)} DIFFS`
-    : 'FINAL MORNING · BEAT RAJA TIKUS', 877, y + 25, 16.5, '#ffffff');
+  fitText(ctx, next
+    ? `NEXT ▸ M${state.morningIndex + 2} ${next.boss ? 'BOSS RAJA TIKUS' : next.name.toUpperCase()} · ${next.weather.toUpperCase()}${next.festival ? ' ★FEST' : ''} · ${differencesForMorning(state.morningIndex + 1)} DIFFS`
+    : 'FINAL MORNING · BEAT RAJA TIKUS', 869, y + 25, 16.5, 322, '#ffffff');
   // Mimi speech bubble with mini cat pose, reacting to the remaining count
-  rr(ctx, 716, y + 46, 322, 34, 14);
+  rr(ctx, 700, y + 46, 338, 34, 14);
   ctx.fillStyle = '#fff8e6'; ctx.fill();
   ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
-  drawCat(ctx, 742, y + 64, 0.3, false, mimiPose(state));
-  text(ctx, speechLine(state), 902, y + 64, 20, INK);
+  drawCat(ctx, 730, y + 64, 0.3, false, mimiPose(state));
+  text(ctx, speechLine(state), 890, y + 64, 20, INK);
   // clock: under 15s the bell urgency pulses red rings around it
   const low = state.secondsLeft <= 15 && state.phase === 'playing';
   if (low) {
@@ -297,7 +342,7 @@ export function drawLedger(ctx, state) {
       ctx.save(); ctx.translate(x, yy); ctx.rotate((i % 7) * 0.45);
       ctx.fillStyle = colors[i % colors.length]; ctx.fillRect(-7, -3, 14, 6); ctx.restore();
     }
-    text(ctx, '★★★', 640, 228, 44, '#f2a007');
+    drawClearStars(ctx, 640, 228, 3, state.time, 46);
   }
   const totalStars = (state.ledger || []).reduce((sum, e) => sum + (e ? e.stars : 0), 0);
   text(ctx, `TOTAL SCORE ${state.score} · ★${totalStars}/36`, 640, 578, 38, '#e2483d');
@@ -314,7 +359,9 @@ export function drawShop(ctx, state) {
   ctx.fillStyle = '#fff8e6'; ctx.fill();
   ctx.lineWidth = 6; ctx.strokeStyle = INK; ctx.stroke();
   drawCat(ctx, 300, 150, 0.9, true);
-  text(ctx, `MORNING ${state.morningIndex + 1} CLEAR!`, 700, 144, 44, INK);
+  text(ctx, `MORNING ${state.morningIndex + 1} CLEAR!`, 640, 144, 44, INK);
+  // this morning's stars pop in beside the title, gold for earned
+  drawClearStars(ctx, 975, 144, (state.ledger[state.morningIndex] || {}).stars || 0, state.time, 40);
   text(ctx, `${state.morning.name} done · time bonus +${state.lastBonus} pts · shop before morning ${state.morningIndex + 2}`, 700, 184, 22, '#7a4a21');
   rr(ctx, 490, 202, 300, 44, 14);
   ctx.fillStyle = '#ffd23e'; ctx.fill();
