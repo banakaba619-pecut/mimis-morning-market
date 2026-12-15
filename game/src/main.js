@@ -1,11 +1,11 @@
-// Mimi's Morning Market — spot 7 differences in 12 mornings, sambal streak x5,
-// boss morning 12 differences. Raja Tikus sneaks changes into the right panel; find them all
+// Mimi's Morning Market — Raja Tikus struck: 89 differences in 12 mornings,
+// sambal streak x5, boss morning 12 differences. Find them all
 // before the market bell. Each morning's weather changes one rule (sunny bonus,
 // cloudy hints, rain/storm wrong-clicks, breeze lens). State: playing -> ledger -> next.
 import { MORNINGS, PANEL_W, PANEL_H, buildMorningItems, morningTimerSeconds } from './scenes.js';
 import { mutateMorning, quadrantName } from './mutations.js';
 import { drawPanel, drawPanelLabel, drawFoundMarker, drawWrongMark, drawGoldenChili, rr, text, INK } from './render.js';
-import { VIEW_W, VIEW_H, PANEL_Y, LEFT_X, RIGHT_X, drawBackground, drawTopBar, drawForecastStrip, drawBanner, drawLedger, drawFoundSpine, drawShop, mimiPose } from './hud.js';
+import { VIEW_W, VIEW_H, PANEL_Y, LEFT_X, RIGHT_X, PANEL_DISP_W, PANEL_DISP_H, PANEL_SX, PANEL_SY, drawBackground, drawTopBar, drawForecastStrip, drawBanner, drawLedger, drawShop, mimiPose } from './hud.js';
 import { attachInput } from './input.js';
 import { basePoints, weatherRule, morningWorth, nextMultiplier, morningStars, questFor, questProgress, SHOP_ITEMS, GOLDEN_BONUS, FESTIVAL_COIN_BONUS, STEAL_SECONDS, reputationHearts } from './score.js';
 import { playFind, playWrong, playHint, playMorningClear, playBoss, toggleMute } from './audio.js';
@@ -63,19 +63,24 @@ function unlock(id) {
   if (!state.achievements.includes(id)) state.achievements.push(id);
 }
 
+// Panels display at 612x612; scene-graph coordinates scale to fit.
+function panelPoint(ox, x, y) {
+  return { x: ox + x * PANEL_SX, y: PANEL_Y + y * PANEL_SY };
+}
 function panelAt(x, y) {
-  if (y < PANEL_Y || y > PANEL_Y + PANEL_H) return null;
-  if (x >= LEFT_X && x <= LEFT_X + PANEL_W) return { side: 'left', px: x - LEFT_X, py: y - PANEL_Y };
-  if (x >= RIGHT_X && x <= RIGHT_X + PANEL_W) return { side: 'right', px: x - RIGHT_X, py: y - PANEL_Y };
+  if (y < PANEL_Y || y > PANEL_Y + PANEL_DISP_H) return null;
+  if (x >= LEFT_X && x <= LEFT_X + PANEL_DISP_W) return { side: 'left', px: (x - LEFT_X) / PANEL_SX, py: (y - PANEL_Y) / PANEL_SY };
+  if (x >= RIGHT_X && x <= RIGHT_X + PANEL_DISP_W) return { side: 'right', px: (x - RIGHT_X) / PANEL_SX, py: (y - PANEL_Y) / PANEL_SY };
   return null;
 }
 
 function burst(px, py, side) {
   const ox = side === 'left' ? LEFT_X : RIGHT_X;
+  const at = panelPoint(ox, px, py);
   for (let i = 0; i < 22; i++) {
     const a = (i / 22) * Math.PI * 2;
     state.particles.push({
-      x: ox + px, y: PANEL_Y + py,
+      x: at.x, y: at.y,
       vx: Math.cos(a) * (60 + (i % 5) * 26), vy: Math.sin(a) * (60 + (i % 5) * 26) - 40,
       life: 0.75, color: ['#e2483d', '#ffd23e', '#1faa3d', '#f2762e'][i % 4],
     });
@@ -219,10 +224,7 @@ function applyShot(name) {
     for (let i = 0; i < 4; i++) { state.differences[i].found = true; state.popAt[state.differences[i].id] = -10; }
     state.found = 4; state.streak = 2; state.bestStreak = 3; state.coins = 120; state.cleanFinds = 2; state.bestClean = 2; state.foundOrder = [0, 1, 2, 3]; // next find pays 40 x3 = 120
     state.secondsLeft = 47; state.timerTotal = 89;
-    state.mouse = { x: LEFT_X + 297, y: PANEL_Y + 364 }; // lens on the extra-fish difference
-    for (const side of ['left', 'right']) {
-      state.popups.push({ x: state.differences[3].x, y: state.differences[3].y - 52, side, label: '+120', color: '#1faa3d', born: -0.25 });
-    }
+    state.mouse = panelPoint(LEFT_X, 297, 364); // lens on the extra-fish difference
   } else if (name === 'hint') {
     startMorning(5); // Spice Row, quadrant hint burning
     state.score = 620;
@@ -232,10 +234,7 @@ function applyShot(name) {
     state.hintQuadrant = quadrantName(state.differences[2]);
     state.hintUntil = 999;
     state.secondsLeft = 58; state.timerTotal = 85;
-    state.mouse = { x: LEFT_X + 522, y: PANEL_Y + 364 }; // lens on the shifted bottle
-    for (const side of ['left', 'right']) {
-      state.popups.push({ x: state.differences[1].x, y: state.differences[1].y - 52, side, label: '+80', color: '#1faa3d', born: -0.25 });
-    }
+    state.mouse = panelPoint(LEFT_X, 522, 364); // lens on the shifted bottle
   } else if (name === 'boss') {
     startMorning(11); // Raja Tikus himself: 12 differences, double points
     state.score = 2980;
@@ -246,10 +245,7 @@ function applyShot(name) {
     state.achievements = ['first', 'streak5', 'golden', 'quest', 'festival', 'boss'];
     state.hintsLeft = 1; state.hintsUsed = 1;
     state.secondsLeft = 14; state.timerTotal = 60; // bell urgency pulsing
-    state.mouse = { x: LEFT_X + 411, y: PANEL_Y + 364 }; // lens on the extra chili
-    for (const side of ['left', 'right']) {
-      state.popups.push({ x: state.differences[8].x, y: state.differences[8].y - 52, side, label: '+240', color: '#1faa3d', born: -0.25 });
-    }
+    state.mouse = panelPoint(LEFT_X, 411, 364); // lens on the extra chili
   } else if (name === 'shop') {
     startMorning(3); // Fish Dock cleared: spend coins before Bread & Cake
     state.score = 720; state.coins = 145; state.lastBonus = 94; state.wrong = 1; state.questDone = true;
@@ -272,69 +268,68 @@ function applyShot(name) {
   }
 }
 
-// Twin magnifier: the same lens mirrored in BOTH panels at the cursor's
-// relative spot, so the panels stay near-identical and a difference can be
-// compared inside the two lenses. Smaller than a single lens, ears clear.
+// Twin magnifier: one real lens circle mirrored in BOTH panels at the
+// cursor's relative spot, so a difference can be compared inside the two
+// lenses. No label chip, no cross lines: the circle itself is the mechanic.
 function drawMagnifier() {
   if (!state.magnifier || state.phase !== 'playing') return;
   const panel = panelAt(state.mouse.x, state.mouse.y);
   if (!panel) return;
-  const R = 58; const zoom = weatherRule(state.morning.weather).lensZoom + state.lensBonus;
+  const R = 76; const zoom = weatherRule(state.morning.weather).lensZoom + state.lensBonus;
   const hint = state.hintQuadrant && state.time < state.hintUntil ? state.hintQuadrant : null;
   for (const side of ['left', 'right']) {
     const ox = side === 'left' ? LEFT_X : RIGHT_X;
     const items = side === 'left' ? state.items : state.twinItems;
-    const cx = ox + panel.px; const cy = PANEL_Y + panel.py;
+    const at = panelPoint(ox, panel.px, panel.py);
     ctx.save();
-    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
-    ctx.translate(cx, cy);
+    ctx.beginPath(); ctx.arc(at.x, at.y, R, 0, Math.PI * 2); ctx.clip();
+    ctx.translate(at.x, at.y);
     ctx.scale(zoom, zoom);
-    ctx.translate(-cx, -cy);
-    drawPanel(ctx, ox, PANEL_Y, state.morning, items, { hintQuadrant: hint, pulse: state.time, mimiPose: mimiPose(state) });
-    for (const d of state.differences) if (d.found) drawFoundMarker(ctx, ox + d.x, PANEL_Y + d.y);
+    ctx.translate(-at.x, -at.y);
+    drawPanel(ctx, ox, PANEL_Y, state.morning, items, { hintQuadrant: hint, pulse: state.time, mimiPose: mimiPose(state), scaleX: PANEL_SX, scaleY: PANEL_SY });
+    for (const d of state.differences) if (d.found) {
+      const m = panelPoint(ox, d.x, d.y);
+      drawFoundMarker(ctx, m.x, m.y);
+    }
     ctx.restore();
-    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
-    ctx.lineWidth = 8; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
-    ctx.lineWidth = 4.5; ctx.strokeStyle = INK; ctx.stroke();
+    // glass rim + handle + one shine arc: a magnifier, not a label
+    ctx.beginPath(); ctx.arc(at.x, at.y, R, 0, Math.PI * 2);
+    ctx.lineWidth = 11; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(at.x, at.y, R, 0, Math.PI * 2);
+    ctx.lineWidth = 6; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.beginPath(); ctx.arc(at.x, at.y, R - 14, Math.PI * 1.12, Math.PI * 1.52);
+    ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineCap = 'round'; ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(cx + R * 0.7, cy + R * 0.7);
-    ctx.lineTo(cx + R * 0.7 + 17, cy + R * 0.7 + 17);
-    ctx.lineWidth = 13; ctx.strokeStyle = '#7a4a21'; ctx.lineCap = 'round'; ctx.stroke();
-    const chipX = ox + Math.max(78, Math.min(PANEL_W - 78, panel.px));
-    rr(ctx, chipX - 74, cy - R - 32, 148, 27, 9);
-    ctx.fillStyle = INK; ctx.fill();
-    text(ctx, `TWIN LENS x${zoom.toFixed(1)}`, chipX, cy - R - 18, 16, '#ffd23e');
+    ctx.moveTo(at.x + R * 0.68, at.y + R * 0.68);
+    ctx.lineTo(at.x + R * 0.68 + 30, at.y + R * 0.68 + 30);
+    ctx.lineWidth = 17; ctx.strokeStyle = '#7a4a21'; ctx.lineCap = 'round'; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(at.x + R * 0.68, at.y + R * 0.68);
+    ctx.lineTo(at.x + R * 0.68 + 30, at.y + R * 0.68 + 30);
+    ctx.lineWidth = 17; ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.stroke();
   }
 }
 function draw() {
   drawBackground(ctx);
   drawTopBar(ctx, state);
   const hint = state.hintQuadrant && state.time < state.hintUntil ? state.hintQuadrant : null;
-  drawPanel(ctx, LEFT_X, PANEL_Y, state.morning, state.items, { label: 'MIMI LEFT IT', hintQuadrant: hint, pulse: state.time, mimiPose: mimiPose(state) });
-  drawPanel(ctx, RIGHT_X, PANEL_Y, state.morning, state.twinItems, { label: 'RAJA TIKUS DID IT', hintQuadrant: hint, pulse: state.time, mimiPose: mimiPose(state) });
-  // combo chain arcs linking found markers in find order, both panels
-  for (const ox of [LEFT_X, RIGHT_X]) {
-    const pts = state.foundOrder.map((id) => state.differences.find((d) => d.id === id)).filter(Boolean);
-    for (let i = 1; i < pts.length; i++) {
-      const a = pts[i - 1]; const b = pts[i];
-      const mx = ox + (a.x + b.x) / 2; const my = PANEL_Y + Math.min(a.y, b.y) - 56;
-      ctx.beginPath(); ctx.moveTo(ox + a.x, PANEL_Y + a.y);
-      ctx.quadraticCurveTo(mx, my, ox + b.x, PANEL_Y + b.y);
-      ctx.lineWidth = 9; ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.stroke();
-      ctx.lineWidth = 5; ctx.strokeStyle = '#f2762e'; ctx.setLineDash([12, 8]); ctx.stroke(); ctx.setLineDash([]);
-    }
-  }
+  const panelOpts = { hintQuadrant: hint, pulse: state.time, mimiPose: mimiPose(state), scaleX: PANEL_SX, scaleY: PANEL_SY };
+  drawPanel(ctx, LEFT_X, PANEL_Y, state.morning, state.items, panelOpts);
+  drawPanel(ctx, RIGHT_X, PANEL_Y, state.morning, state.twinItems, panelOpts);
+  // clean markers only: no chain arcs crossing the scene
   for (const d of state.differences) {
     if (!d.found) continue;
     const age = state.time - (state.popAt[d.id] ?? -10);
     const pop = age < 0.35 ? 0.6 + (age / 0.35) * 0.55 : 1;
-    drawFoundMarker(ctx, LEFT_X + d.x, PANEL_Y + d.y, pop);
-    drawFoundMarker(ctx, RIGHT_X + d.x, PANEL_Y + d.y, pop);
+    const l = panelPoint(LEFT_X, d.x, d.y);
+    const r = panelPoint(RIGHT_X, d.x, d.y);
+    drawFoundMarker(ctx, l.x, l.y, pop);
+    drawFoundMarker(ctx, r.x, r.y, pop);
   }
   if (state.wrongMark && state.time < state.wrongMark.until) {
     const ox = state.wrongMark.side === 'left' ? LEFT_X : RIGHT_X;
-    drawWrongMark(ctx, ox + state.wrongMark.x, PANEL_Y + state.wrongMark.y);
+    const w = panelPoint(ox, state.wrongMark.x, state.wrongMark.y);
+    drawWrongMark(ctx, w.x, w.y);
   }
   for (const p of state.particles) {
     ctx.globalAlpha = Math.max(0, Math.min(1, p.life / 0.5));
@@ -342,33 +337,36 @@ function draw() {
     ctx.fillStyle = p.color; ctx.fill();
   }
   ctx.globalAlpha = 1;
-  // combo juice: floating +points / -seconds popups rising off the marker
+  // small floating +points / -seconds, rising off the marker in play
   for (const pop of state.popups) {
     const age = state.time - pop.born;
     if (age < 0 || age > 1.15) continue;
     const ox = pop.side === 'left' ? LEFT_X : RIGHT_X;
-    const px = ox + pop.x;
-    const py = Math.max(PANEL_Y + 34, Math.min(PANEL_Y + PANEL_H - 34, PANEL_Y + pop.y - age * 46));
+    const at = panelPoint(ox, pop.x, pop.y);
+    const py = Math.max(PANEL_Y + 30, Math.min(PANEL_Y + PANEL_DISP_H - 30, at.y - age * 42));
     ctx.globalAlpha = Math.max(0, 1 - age / 1.15);
-    rr(ctx, px - 46, py - 22, 92, 44, 12);
+    rr(ctx, at.x - 38, py - 18, 76, 36, 10);
     ctx.fillStyle = pop.color; ctx.fill();
-    ctx.lineWidth = 3.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-    text(ctx, pop.label, px, py + 1, 30, '#ffffff');
+    ctx.lineWidth = 3; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+    text(ctx, pop.label, at.x, py + 1, 25, '#ffffff');
   }
   ctx.globalAlpha = 1;
   if (state.reticle && state.phase === 'playing') {
     for (const ox of [LEFT_X, RIGHT_X]) {
-      ctx.beginPath(); ctx.arc(ox + state.reticle.x, PANEL_Y + state.reticle.y, 30, 0, Math.PI * 2);
+      const at = panelPoint(ox, state.reticle.x, state.reticle.y);
+      ctx.beginPath(); ctx.arc(at.x, at.y, 30, 0, Math.PI * 2);
       ctx.lineWidth = 5; ctx.strokeStyle = '#7c4dbd'; ctx.setLineDash([10, 7]); ctx.stroke(); ctx.setLineDash([]);
     }
   }
-  drawFoundSpine(ctx, state);
   drawMagnifier();
   // golden chili redrawn over the lens so the +100 target always reads
   const goldenDiff = state.differences.find((d) => d.golden && !d.found);
-  if (goldenDiff && state.phase === 'playing') drawGoldenChili(ctx, RIGHT_X + goldenDiff.x + 44, PANEL_Y + goldenDiff.y - 44);
-  drawPanelLabel(ctx, LEFT_X, PANEL_Y, 'MIMI LEFT IT');
-  drawPanelLabel(ctx, RIGHT_X, PANEL_Y, 'RAJA TIKUS DID IT');
+  if (goldenDiff && state.phase === 'playing') {
+    const g = panelPoint(RIGHT_X, goldenDiff.x + 44, goldenDiff.y - 44);
+    drawGoldenChili(ctx, g.x, g.y);
+  }
+  drawPanelLabel(ctx, LEFT_X, PANEL_Y, 'MIMI LEFT IT', PANEL_SX, PANEL_SY);
+  drawPanelLabel(ctx, RIGHT_X, PANEL_Y, 'RAJA TIKUS DID IT', PANEL_SX, PANEL_SY);
   drawForecastStrip(ctx, state);
   if (state.banner && state.time < state.banner.until && state.phase === 'playing') {
     drawBanner(ctx, state.banner.text, state.banner.sub, state.banner.color);

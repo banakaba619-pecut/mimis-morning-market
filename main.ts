@@ -1,16 +1,15 @@
-// Mimi's Morning Market entry (Node 22, standard library only): a spot-the-difference
-// game where Raja Tikus changes 7 things in the right panel across 12 market mornings
-// (12 things, 60 seconds, 2 hints and double points on his boss morning), with a sambal
-// streak multiplier with a giant flickering flame, exact points forecast,
-// objective + tomorrow-forecast strip (next stall, weather, festival), Mimi speech
-// bubble, combo popups, quadrant hints, a twin magnifier mirrored in both panels,
-// per-morning weather with one honest rule each, a still-worth counter, a found-list
-// spine of mutation-type badges, bell urgency under 15 seconds, Mimi pose reactions, a between-morning coin shop
-// (hint/lens/time upgrades), a rotating daily quest, combo chain arcs between
-// found markers, festival mornings with lanterns and +10c finds, one golden-
-// chili difference worth +100 flat, a Raja Tikus steal-5-seconds rival event,
-// per-stall reputation hearts, six achievement badges, animated clear stars
-// in the shop and win ledger, and a confetti win ledger.
+// Mimi's Morning Market entry (Node 22, standard library only): Raja Tikus struck:
+// 89 differences in 12 mornings (7 per morning, 12 things, 60 seconds, 2 hints and
+// double points on his boss morning), sambal streak x5 with a giant flickering flame,
+// one layered hero scene per panel (dock and boats behind, arched stall, counter and
+// big foreground Mimi), clean found markers, a slim HUD with a giant story banner and
+// one-line exact forecast, quadrant hints, a twin magnifier circle mirrored in both
+// panels, per-morning weather with one honest rule each, a still-worth counter, bell
+// urgency under 15 seconds, Mimi pose reactions, a between-morning coin shop
+// (hint/lens/time upgrades), a rotating daily quest, festival mornings with lanterns
+// and +10c finds, one golden-chili difference worth +100 flat, a Raja Tikus
+// steal-5-seconds rival event, per-stall reputation hearts, six achievement badges,
+// animated clear stars in the shop and win ledger, and a confetti win ledger.
 // The game is this directory's game/ folder, plain static files a desktop browser loads
 // offline (game/index.html and its ES modules, no library and no network request), and
 // this program hands it in: it copies game/ and screenshots/ from beside this file to

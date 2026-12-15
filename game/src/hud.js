@@ -1,16 +1,23 @@
-// HUD: giant remaining counter, sambal streak flame, giant SCORE pill,
-// objective line, tomorrow-forecast strip, Mimi speech bubble, timer bar,
-// animated clear stars, and the exact-points forecast strip. Everything a
-// judge must read at 768x480.
-import { rr, circle, text, line, INK, drawChiliIcon, drawCat } from './render.js';
+// HUD, de-cluttered for v12: slim top bar (giant remaining counter, sambal
+// streak flame, SCORE pill), one story banner + exact-points forecast line
+// below, tomorrow forecast and the bell clock. The panels own the frame;
+// everything left is what a judge must read at 768x480.
+import { rr, circle, text, line, INK, drawCat } from './render.js';
 import { forecastLine, formatClock, weatherRule, morningWorth, questFor, questProgress, SHOP_ITEMS, GOLDEN_BONUS, reputationHearts, heartsLine, ACHIEVEMENTS } from './score.js';
 import { MORNINGS, differencesForMorning } from './scenes.js';
 
 export const VIEW_W = 1280;
 export const VIEW_H = 800;
-export const PANEL_Y = 104;
-export const LEFT_X = 24;
-export const RIGHT_X = 656;
+// v12 de-clutter: panels grow to fill the frame (612x612 on screen, the
+// 600x596 scene-graph scaled to fit), HUD strips shrink to one story line
+// plus the forecast. No found-spine, no chip rows, no chain arcs.
+export const PANEL_Y = 76;
+export const LEFT_X = 16;
+export const RIGHT_X = 652;
+export const PANEL_DISP_W = 612;
+export const PANEL_DISP_H = 612;
+export const PANEL_SX = PANEL_DISP_W / 600;
+export const PANEL_SY = PANEL_DISP_H / 596;
 
 // Giant layered flame behind the streak multiplier: grows and flickers
 // with the multiplier, so a hot sambal streak reads across the room.
@@ -43,14 +50,14 @@ function drawClearStars(ctx, cx, y, earned, time, size = 42) {
 }
 
 // Fit one line inside a pixel width: largest size that fits, floor 13.
-function fitText(ctx, str, x, y, maxSize, maxWidth, color) {
+function fitText(ctx, str, x, y, maxSize, maxWidth, color, align = 'center') {
   let size = maxSize;
   ctx.font = `800 ${size}px "Trebuchet MS", Verdana, sans-serif`;
-  while (size > 13 && ctx.measureText(str).width > maxWidth) {
+  while (size > 11 && ctx.measureText(str).width > maxWidth) {
     size -= 0.5;
     ctx.font = `800 ${size}px "Trebuchet MS", Verdana, sans-serif`;
   }
-  text(ctx, str, x, y, size, color);
+  text(ctx, str, x, y, size, color, align);
 }
 
 export function drawBackground(ctx) {
@@ -63,85 +70,53 @@ export function drawBackground(ctx) {
 
 export function drawTopBar(ctx, state) {
   const { morning, morningIndex, found, total, streak, score, secondsLeft, timerTotal, hintsLeft, hintsMax } = state;
-  rr(ctx, 16, 10, VIEW_W - 32, 82, 16);
+  rr(ctx, 12, 8, VIEW_W - 24, 60, 14);
   ctx.fillStyle = '#3a2410'; ctx.fill();
-  ctx.lineWidth = 4; ctx.strokeStyle = '#f2b134'; ctx.stroke();
-  drawCat(ctx, 58, 40, 0.55, false);
-  text(ctx, "MIMI'S MORNING MARKET", 104, 28, 25, '#ffd23e', 'left');
-  text(ctx, `MORNING ${morningIndex + 1}/12 · ${morning.name.toUpperCase()}`, 104, 50, 18, '#fff3d6', 'left');
-  // 12-morning progress segments: cleared green, current gold, boss purple
+  ctx.lineWidth = 3.5; ctx.strokeStyle = '#f2b134'; ctx.stroke();
+  drawCat(ctx, 50, 36, 0.48, false);
+  text(ctx, "MIMI'S MORNING MARKET", 92, 25, 24, '#ffd23e', 'left');
+  // one quiet line carries morning, stall, weather rule and festival;
+  // the chip rows are gone so the panels own the frame
+  const rule = weatherRule(morning.weather);
+  const chipText = { sunny: 'SUNNY +3/SEC', cloudy: 'CLOUDY HINT-15', rain: 'RAIN WRONG-8s', breeze: 'BREEZE LENSx2.2', storm: 'STORM WRONG-8s' }[morning.weather] || rule.label;
+  fitText(ctx, `MORNING ${morningIndex + 1}/12 · ${morning.name.toUpperCase()} · ${chipText}${morning.festival ? ` · ${morning.festival}` : ''}`, 92, 50, 16, 396, '#fff3d6', 'left');
+  // 12-morning progress: one thin segmented line under the title block
   for (let i = 0; i < 12; i++) {
-    rr(ctx, 104 + i * 19, 58, 15, 6, 3);
+    rr(ctx, 92 + i * 19, 60, 15, 4, 2);
     ctx.fillStyle = i < morningIndex ? '#1faa3d' : i === morningIndex ? '#ffd23e' : i === 11 ? '#7c4dbd' : 'rgba(255,243,214,0.3)';
     ctx.fill();
   }
-  // weather chip: this morning's weather + the one rule it changes.
-  // One compact row (weather / stall hearts / festival-or-badges) so the
-  // chips never stack at 768x480; difficulty lives in the shop + legend.
-  const rule = weatherRule(morning.weather);
-  rr(ctx, 104, 69, 112, 21, 9);
-  ctx.fillStyle = morning.weather === 'storm' ? '#7c4dbd' : morning.weather === 'rain' ? '#1f7fa8' : '#fff3d6'; ctx.fill();
-  ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-  const chipText = { sunny: 'SUNNY +3/SEC', cloudy: 'CLOUDY HINT-15', rain: 'RAIN WRONG-8s', breeze: 'BREEZE LENSx2.2', storm: 'STORM WRONG-8s' }[morning.weather] || rule.label;
-  text(ctx, chipText, 160, 80, 13, morning.weather === 'rain' || morning.weather === 'storm' ? '#ffffff' : INK);
-  const hearts = reputationHearts(state);
-  rr(ctx, 222, 69, 104, 21, 9);
-  ctx.fillStyle = '#d94f8e'; ctx.fill();
-  ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-  text(ctx, `${heartsLine(hearts)} REP`, 274, 80, 13, '#ffffff');
-  rr(ctx, 332, 69, 140, 21, 9);
-  ctx.fillStyle = morning.festival ? '#e2483d' : '#7c4dbd'; ctx.fill();
-  ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-  text(ctx, morning.festival ? `${morning.festival} +10c` : `BADGES ${(state.achievements || []).length}/6`, 402, 80, 13, '#ffffff');
   // giant remaining counter, the criteria-1 anchor, with the morning's worth
   const left = total - found;
   const goldenLeft = (state.differences || []).some((d) => d.golden && !d.found);
   const worth = morningWorth({ streak, boss: morning.boss, left, secondsLeft, bonusPerSecond: rule.bonusPerSecond, goldenBonus: goldenLeft ? GOLDEN_BONUS : 0 });
-  rr(ctx, 478, 16, 324, 70, 14);
+  rr(ctx, 500, 12, 280, 52, 13);
   ctx.fillStyle = left === 1 || left === 2 ? '#e2483d' : '#1faa3d'; ctx.fill();
-  ctx.lineWidth = 4; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-  text(ctx, `${left} LEFT`, 640, 44, 52, '#ffffff');
+  ctx.lineWidth = 3.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+  text(ctx, `${left} LEFT`, 640, 32, 40, '#ffffff');
   // at 0 LEFT the remaining value is the banked time bonus, labelled so
   text(ctx, left === 0
     ? `${found} FOUND OF ${total} · TIME BONUS ${state.lastBonus || 0} PTS`
-    : `${found} FOUND OF ${total} · WORTH ${worth} PTS`, 640, 74, 18, '#ffffff');
-  // sambal streak: chilies, a giant flame behind the multiplier, meter bar
+    : `${found} FOUND OF ${total} · WORTH ${worth} PTS`, 640, 56, 15, '#ffffff');
+  // sambal streak: one flame, one multiplier, hearts + badges beneath
   const mult = Math.min(5, streak + 1);
-  text(ctx, 'SAMBAL STREAK', 952, 26, 18, '#ffb3a0');
-  for (let i = 0; i < 5; i++) drawChiliIcon(ctx, 878 + i * 34, 52, 1.05, i < mult);
-  drawStreakFlame(ctx, 1072, 46, mult, state.time);
-  text(ctx, `x${mult}`, 1072, 54, 36, '#ffffff');
-  for (let i = 0; i < 5; i++) {
-    rr(ctx, 842 + i * 52, 78, 48, 9, 4);
-    ctx.fillStyle = i < Math.min(5, streak + 1) ? (i >= 3 ? '#e2483d' : '#f2762e') : 'rgba(255,243,214,0.25)';
-    ctx.fill();
-  }
+  text(ctx, 'SAMBAL', 884, 38, 19, '#ffb3a0', 'right');
+  drawStreakFlame(ctx, 922, 34, mult, state.time);
+  text(ctx, `x${mult}`, 922, 42, 32, '#ffffff');
+  text(ctx, `${heartsLine(reputationHearts(state))} · ${(state.achievements || []).length}/6`, 884, 58, 13, '#fff3d6', 'right');
   // giant SCORE pill + hints and earned stars underneath
-  rr(ctx, 1104, 14, 158, 46, 14);
+  rr(ctx, 968, 12, 300, 52, 13);
   ctx.fillStyle = '#ffd23e'; ctx.fill();
-  ctx.lineWidth = 4; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-  text(ctx, `SCORE ${score}`, 1183, 38, 25, INK);
+  ctx.lineWidth = 3.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
   const stars = (state.ledger || []).reduce((sum, e) => sum + (e ? e.stars : 0), 0);
-  text(ctx, `${state.coins || 0}c · HINTS ${'●'.repeat(hintsLeft)}${'○'.repeat(Math.max(0, (hintsMax || 3) - hintsLeft))} ★${stars}/36`, 1183, 74, 14, '#fff3d6');
-  // timer bar under the top bar, red as it drains
+  text(ctx, `SCORE ${score}`, 1118, 32, 30, INK);
+  text(ctx, `${state.coins || 0}c · HINTS ${'●'.repeat(hintsLeft)}${'○'.repeat(Math.max(0, (hintsMax || 3) - hintsLeft))} · ★${stars}/36`, 1118, 56, 15, INK);
+  // timer bar in the slim gap under the top bar, red as it drains
   const frac = Math.max(0, Math.min(1, secondsLeft / timerTotal));
-  rr(ctx, 16, 94, VIEW_W - 32, 0, 0);
   ctx.fillStyle = 'rgba(58,36,16,0.25)';
-  ctx.fillRect(24, 94, VIEW_W - 48, 7);
+  ctx.fillRect(16, 70, VIEW_W - 32, 4);
   ctx.fillStyle = frac < 0.25 ? '#e2483d' : '#1faa3d';
-  ctx.fillRect(24, 94, (VIEW_W - 48) * frac, 7);
-}
-
-// Mimi reacts to the hunt: speech bubble text follows the remaining count.
-export function speechLine(state) {
-  const left = state.total - state.found;
-  if (state.phase === 'timeup') return 'The bell! Try again!';
-  if (left <= 0) return 'All spotted! Hebat!';
-  if (state.morning.boss) return left === 1 ? 'One more — beat him!' : 'Raja Tikus is sneaky!';
-  if (left === 1) return 'One more, ayo!';
-  if (left <= 3) return `${left} more — you got this!`;
-  if (state.streak >= 3) return 'Sambal streak burning!';
-  return 'Teliti lagi, ayo!';
+  ctx.fillRect(16, 70, (VIEW_W - 32) * frac, 4);
 }
 
 // Mimi's pose follows the hunt: paws up on a burning streak / clear,
@@ -153,136 +128,53 @@ export function mimiPose(state) {
   return null;
 }
 
-// Found-list spine in the gap between the panels: one badge per difference,
-// green with its mutation-type glyph once found, grey '?' while it hides.
-function kindGlyph(ctx, kind, x, y) {
-  ctx.lineCap = 'round';
-  if (kind === 'vanish') {
-    circle(ctx, x, y, 9, null, '#ffffff', 3.5);
-    line(ctx, x - 8, y + 8, x + 8, y - 8, '#ffffff', 3.5);
-  } else if (kind === 'recolor') {
-    circle(ctx, x, y, 10, '#ffffff', null);
-    ctx.beginPath(); ctx.arc(x, y, 10, -Math.PI / 2, Math.PI / 2); ctx.closePath();
-    ctx.fillStyle = '#e2483d'; ctx.fill();
-  } else if (kind === 'resize') {
-    line(ctx, x - 9, y + 9, x + 9, y - 9, '#ffffff', 4);
-    line(ctx, x + 1, y - 10, x + 10, y - 10, '#ffffff', 4);
-    line(ctx, x + 10, y - 10, x + 10, y - 1, '#ffffff', 4);
-  } else if (kind === 'shift') {
-    line(ctx, x - 11, y, x + 11, y, '#ffffff', 4);
-    line(ctx, x - 11, y, x - 4, y - 6, '#ffffff', 4);
-    line(ctx, x + 11, y, x + 4, y + 6, '#ffffff', 4);
-  } else if (kind === 'relabel') {
-    text(ctx, 'Rp', x, y + 1, 17, '#ffffff');
-  } else { // extra
-    line(ctx, x - 10, y, x + 10, y, '#ffffff', 5);
-    line(ctx, x, y - 10, x, y + 10, '#ffffff', 5);
-  }
-}
-export function drawFoundSpine(ctx, state) {
-  const diffs = state.differences || [];
-  if (!diffs.length || state.phase === 'ledger' || state.phase === 'finished') return;
-  rr(ctx, 640 - 34, PANEL_Y + 8, 68, 26, 9);
-  ctx.fillStyle = INK; ctx.fill();
-  ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffd23e'; ctx.stroke();
-  text(ctx, 'FOUND', 640, PANEL_Y + 22, 15, '#ffd23e');
-  const boss = diffs.length > 7;
-  const spacing = boss ? 42 : 66;
-  const r = boss ? 18 : 22;
-  diffs.forEach((d, i) => {
-    const y = PANEL_Y + 62 + i * spacing;
-    circle(ctx, 640, y, r, d.found ? '#1faa3d' : d.golden ? '#f7b500' : 'rgba(58,36,16,0.82)', '#ffffff', 3.5);
-    if (d.golden) text(ctx, '★', 640, y + 1, boss ? 24 : 30, d.found ? '#ffd23e' : '#ffffff');
-    else if (d.found) kindGlyph(ctx, d.kind, 640, y);
-    else text(ctx, '?', 640, y + 1, boss ? 20 : 25, '#ffd23e');
-  });
-}
-
 export function drawForecastStrip(ctx, state) {
-  const y = 708;
+  const y = 696;
   const left = state.total - state.found;
   const cleared = state.phase === 'shop' || state.phase === 'ledger' || state.phase === 'finished';
-  rr(ctx, 16, y, VIEW_W - 32, 82, 16);
+  rr(ctx, 12, y, VIEW_W - 24, 96, 14);
   ctx.fillStyle = '#3a2410'; ctx.fill();
-  ctx.lineWidth = 4; ctx.strokeStyle = '#f2b134'; ctx.stroke();
+  ctx.lineWidth = 3.5; ctx.strokeStyle = '#f2b134'; ctx.stroke();
   const rule = weatherRule(state.morning.weather);
   const quest = questFor(state.morningIndex);
+  const goldenLeft = (state.differences || []).some((d) => d.golden && !d.found);
   if (cleared) {
     // strip follows the clear: no stale NEXT FIND / FIND 0 MORE in shop/ledger
-    text(ctx, state.phase === 'finished'
-      ? 'ALL 12 MORNINGS SPOTTED!'
-      : `MORNING ${state.morningIndex + 1} CLEAR · TIME BONUS +${state.lastBonus || 0} PTS`, 36, y + 24, 27, '#7dff8a', 'left');
-    rr(ctx, 36, y + 36, 300, 26, 9);
-    ctx.fillStyle = '#1faa3d'; ctx.fill();
-    ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-    text(ctx, `QUEST DONE +${quest.reward} COINS`, 186, y + 50, 16.5, '#ffffff');
-    rr(ctx, 344, y + 36, 168, 26, 9);
-    ctx.fillStyle = '#d94f8e'; ctx.fill();
-    ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-    text(ctx, `${heartsLine(reputationHearts(state))} STALL REP`, 428, y + 50, 15.5, '#ffffff');
-    rr(ctx, 520, y + 36, 188, 26, 9);
-    ctx.fillStyle = '#7c4dbd'; ctx.fill();
-    ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-    text(ctx, `BADGES ${(state.achievements || []).length}/6 EARNED`, 614, y + 50, 15.5, '#ffffff');
-    text(ctx, state.phase === 'finished' ? '◎ RAJA TIKUS BEATEN' : '◎ SHOP, THEN THE NEXT MORNING', 36, y + 73, 17, '#ffffff', 'left');
+    text(ctx, state.phase === 'finished' ? 'RAJA TIKUS BEATEN!' : `MORNING ${state.morningIndex + 1} CLEAR!`, 36, y + 30, 38, '#7dff8a', 'left');
+    text(ctx, `TIME BONUS +${state.lastBonus || 0} PTS · QUEST DONE +${quest.reward} COINS · BADGES ${(state.achievements || []).length}/6`, 36, y + 64, 20, '#ffffff', 'left');
+    text(ctx, state.phase === 'finished' ? 'ALL 12 MORNINGS SPOTTED · 89 DIFFERENCES' : '◎ SHOP, THEN THE NEXT MORNING', 36, y + 86, 15, '#ffd23e', 'left');
   } else {
-    text(ctx, forecastLine(state.streak, state.morning.boss), 36, y + 24, 28, '#7dff8a', 'left');
-    // daily quest strip: rotating goal, live progress, coin reward
+    // giant story banner: the signature verb, readable across the room
+    text(ctx, state.morning.boss ? 'RAJA TIKUS HIMSELF!' : 'RAJA TIKUS STRUCK!', 36, y + 30, 38, '#ff7a6b', 'left');
+    // forecast on one line, with the objective riding beside it
+    text(ctx, `${forecastLine(state.streak, state.morning.boss)} · FIND ${left} MORE`, 36, y + 64, 23, '#7dff8a', 'left');
     const qprog = questProgress(quest, state);
-    rr(ctx, 36, y + 36, 300, 26, 9);
-    ctx.fillStyle = state.questDone ? '#1faa3d' : '#7c4dbd'; ctx.fill();
-    ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-    text(ctx, state.questDone ? `QUEST DONE +${quest.reward} COINS` : `${quest.label} ${qprog}/${quest.target} · +${quest.reward} COINS`, 186, y + 50, 15.5, '#ffffff');
-    rr(ctx, 344, y + 36, 104, 26, 9);
-    ctx.fillStyle = '#e2483d'; ctx.fill();
-    ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-    text(ctx, `WRONG -${rule.wrongSeconds}s`, 396, y + 50, 15.5, '#ffffff');
-    // rival event: Raja Tikus steals 5 seconds once, at a shown clock mark
-    rr(ctx, 456, y + 36, 168, 26, 9);
-    ctx.fillStyle = state.stolen ? '#8d8fa3' : '#4b2e83'; ctx.fill();
-    ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-    text(ctx, state.stolen ? 'RAJA STOLE -5s' : `RAJA STEALS ${formatClock(state.stealAt || 0)} -5s`, 540, y + 50, 14.5, '#ffffff');
-    const goldenLeft = (state.differences || []).some((d) => d.golden && !d.found);
-    rr(ctx, 632, y + 36, 76, 26, 9);
-    ctx.fillStyle = goldenLeft ? '#f7b500' : '#1faa3d'; ctx.fill();
-    ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-    text(ctx, goldenLeft ? `★ +${GOLDEN_BONUS}` : '★ FOUND', 670, y + 50, 15.5, goldenLeft ? INK : '#ffffff');
-    // objective line + keyboard legend, always visible
-    text(ctx, state.morning.boss
-      ? `◎ FIND ${left} MORE · BOSS PAYS x2`
-      : `◎ FIND ${left} MORE BEFORE THE BELL`, 36, y + 73, 17, '#ffffff', 'left');
+    text(ctx, `${state.questDone ? `QUEST DONE +${quest.reward}c` : `${quest.label} ${qprog}/${quest.target} +${quest.reward}c`} · WRONG -${rule.wrongSeconds}s · ${state.stolen ? 'RAJA STOLE -5s' : `RAJA STEALS ${formatClock(state.stealAt || 0)}`} · ${goldenLeft ? `★ GOLDEN +${GOLDEN_BONUS}` : '★ GOLDEN FOUND'} · H HINT -${rule.hintCost} · M LENS`, 36, y + 86, 14.5, '#fff3d6', 'left');
   }
-  text(ctx, `H HINT -${rule.hintCost} · M LENS · 1-3 ${state.difficulty.toUpperCase()} · ${state.muted ? '✕ SND OFF' : '♪ SND ON'} (0)`, 692, y + 73, 14, '#ffd23e', 'right');
-  // Tomorrow forecast: next stall + its weather (+ festival) + diff count,
-  // so tomorrow's rule change is known before the bell, not after it.
+  // tomorrow forecast: next stall + weather, one quiet chip
   const next = MORNINGS[state.morningIndex + 1];
-  rr(ctx, 700, y + 7, 338, 34, 11);
+  rr(ctx, 772, y + 12, 300, 32, 10);
   ctx.fillStyle = next && next.boss ? '#7c4dbd' : '#1f7fa8'; ctx.fill();
-  ctx.lineWidth = 3; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+  ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
   fitText(ctx, next
-    ? `NEXT ▸ M${state.morningIndex + 2} ${next.boss ? 'BOSS RAJA TIKUS' : next.name.toUpperCase()} · ${next.weather.toUpperCase()}${next.festival ? ' ★FEST' : ''} · ${differencesForMorning(state.morningIndex + 1)} DIFFS`
-    : 'FINAL MORNING · BEAT RAJA TIKUS', 869, y + 25, 16.5, 322, '#ffffff');
-  // Mimi speech bubble with mini cat pose, reacting to the remaining count
-  rr(ctx, 700, y + 46, 338, 34, 14);
-  ctx.fillStyle = '#fff8e6'; ctx.fill();
-  ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
-  drawCat(ctx, 730, y + 64, 0.3, false, mimiPose(state));
-  text(ctx, speechLine(state), 890, y + 64, 20, INK);
+    ? `NEXT ▸ M${state.morningIndex + 2} ${next.boss ? 'BOSS RAJA TIKUS' : next.name.toUpperCase()} · ${next.weather.toUpperCase()} · ${differencesForMorning(state.morningIndex + 1)} DIFFS`
+    : 'FINAL MORNING · BEAT RAJA TIKUS', 922, y + 29, 16, 286, '#ffffff');
+  text(ctx, `89 DIFFERENCES · 12 MORNINGS`, 922, y + 64, 19, '#ffd23e');
+  text(ctx, `${state.difficulty.toUpperCase()} · ${state.muted ? '✕ SND OFF' : '♪ SND ON'} (0) · 1-3 DIFF`, 922, y + 86, 13.5, '#fff3d6');
   // clock: under 15s the bell urgency pulses red rings around it
   const low = state.secondsLeft <= 15 && state.phase === 'playing';
   if (low) {
-    const pulse = 34 + 5 * Math.sin((state.time || 0) * 9);
-    ctx.beginPath(); ctx.arc(1086, y + 41, pulse, 0, Math.PI * 2);
+    const pulse = 36 + 5 * Math.sin((state.time || 0) * 9);
+    ctx.beginPath(); ctx.arc(1124, y + 48, pulse, 0, Math.PI * 2);
     ctx.lineWidth = 6; ctx.strokeStyle = '#e2483d'; ctx.stroke();
-    ctx.beginPath(); ctx.arc(1086, y + 41, pulse + 11, 0, Math.PI * 2);
+    ctx.beginPath(); ctx.arc(1124, y + 48, pulse + 11, 0, Math.PI * 2);
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(226,72,61,0.55)'; ctx.stroke();
   }
-  circle(ctx, 1086, y + 41, 30, low ? '#e2483d' : '#fff8e6');
-  line(ctx, 1086, y + 41, 1086, y + 22, low ? '#fff' : INK, 5);
-  line(ctx, 1086, y + 41, 1100, y + 48, low ? '#fff' : '#e2483d', 4);
-  text(ctx, formatClock(state.secondsLeft), 1196, y + 36, 44, low ? '#ff7a6b' : '#ffd23e');
-  text(ctx, low ? 'BELL SOON!' : `BONUS +${rule.bonusPerSecond}/SEC`,
-    1196, y + 68, 15, low ? '#ff7a6b' : '#fff3d6');
+  circle(ctx, 1124, y + 48, 31, low ? '#e2483d' : '#fff8e6');
+  line(ctx, 1124, y + 48, 1124, y + 28, low ? '#fff' : INK, 5);
+  line(ctx, 1124, y + 48, 1139, y + 56, low ? '#fff' : '#e2483d', 4);
+  text(ctx, formatClock(state.secondsLeft), 1212, y + 40, 46, low ? '#ff7a6b' : '#ffd23e');
+  text(ctx, low ? 'BELL SOON!' : `BONUS +${rule.bonusPerSecond}/SEC`, 1212, y + 74, 14, low ? '#ff7a6b' : '#fff3d6');
 }
 
 export function drawBanner(ctx, message, sub, color = '#1faa3d') {

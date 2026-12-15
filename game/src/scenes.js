@@ -37,14 +37,14 @@ export function buildMorningItems(morningIndex, seedText) {
   const add = (kind, x, y, s, extra = {}) => {
     items.push({ id: id++, kind, x, y, s, color: pick(rng, ITEM_COLORS), variant: Math.floor(rng() * 3), label: '', ...extra });
   };
-  add('bunting', 300, 80, 1);
-  add('sun', 72, 66, 1);
-  add('cloud', 210, 58, 1);
-  add('cloud', 468, 48, 0.8);
-  add('bird', 330, 92, 1);
-  add('bird', 520, 104, 0.8);
-  add('sign', 300, 150, 1, { label: morning.sign, price: morning.price });
-  add('clock', 86, 150, 1);
+  add('bunting', 300, 74, 1);
+  add('sun', 72, 62, 1.05);
+  add('cloud', 216, 54, 0.95);
+  add('cloud', 468, 46, 0.75);
+  add('bird', 336, 88, 1);
+  add('bird', 524, 100, 0.8);
+  add('sign', 300, 146, 1.06, { label: morning.sign, price: morning.price });
+  add('clock', 84, 146, 1.08);
   const shelfRows = [262, 364, 466];
   const poolCycle = [...morning.pool, ...morning.pool, ...morning.pool]
     .sort(() => rng() - 0.5);
@@ -52,15 +52,15 @@ export function buildMorningItems(morningIndex, seedText) {
   for (const y of shelfRows) {
     for (let slot = 0; slot < 5; slot++) {
       const x = 78 + slot * 112 + Math.floor(rng() * 14) - 7;
-      add(poolCycle[poolAt++ % poolCycle.length], x, y, 0.92 + rng() * 0.22);
+      add(poolCycle[poolAt++ % poolCycle.length], x, y, 1.04 + rng() * 0.2);
     }
   }
-  add('crate', 92, 548, 1.15);
-  add('sack', 196, 552, 1);
-  add('scale', 300, 540, 1);
-  add('basket', 404, 550, 1.05);
-  add('mimi', 524, 502, 1.18); // shifted right/down so the panel label stays readable
-  add(morning.boss ? 'raja' : 'rat', morning.boss ? 82 : 150, morning.boss ? 462 : 558, morning.boss ? 1.12 : 0.85);
+  add('crate', 88, 546, 1.28);
+  add('sack', 192, 550, 1.12);
+  add('scale', 296, 538, 1.12);
+  add('basket', 398, 548, 1.18);
+  add('mimi', 518, 486, 1.48); // big foreground Mimi, label shifted clear of her
+  add(morning.boss ? 'raja' : 'rat', morning.boss ? 82 : 146, morning.boss ? 458 : 556, morning.boss ? 1.25 : 0.95);
   return items;
 }
 
