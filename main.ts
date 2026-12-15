@@ -9,7 +9,7 @@
 // (hint/lens/time upgrades), a rotating daily quest, festival mornings with lanterns
 // and +10c finds, one golden-chili difference worth +100 flat, a Raja Tikus
 // steal-5-seconds rival event, per-stall reputation hearts, six achievement badges,
-// animated clear stars in the shop and win ledger, and a confetti win ledger.
+// animated clear stars in the shop and win ledger, chapter cards for the 12 mornings, a caped crowned Raja Tikus in plain sight, and a confetti win ledger.
 // The game is this directory's game/ folder, plain static files a desktop browser loads
 // offline (game/index.html and its ES modules, no library and no network request), and
 // this program hands it in: it copies game/ and screenshots/ from beside this file to

@@ -38,13 +38,13 @@ export function buildMorningItems(morningIndex, seedText) {
     items.push({ id: id++, kind, x, y, s, color: pick(rng, ITEM_COLORS), variant: Math.floor(rng() * 3), label: '', ...extra });
   };
   add('bunting', 300, 74, 1);
-  add('sun', 72, 62, 1.05);
+  add('sun', 72, 62, 1.18);
   add('cloud', 216, 54, 0.95);
   add('cloud', 468, 46, 0.75);
   add('bird', 336, 88, 1);
   add('bird', 524, 100, 0.8);
-  add('sign', 300, 146, 1.06, { label: morning.sign, price: morning.price });
-  add('clock', 84, 146, 1.08);
+  add('sign', 300, 146, 1.12, { label: morning.sign, price: morning.price });
+  add('clock', 84, 146, 1.18);
   const shelfRows = [262, 364, 466];
   const poolCycle = [...morning.pool, ...morning.pool, ...morning.pool]
     .sort(() => rng() - 0.5);
@@ -52,15 +52,15 @@ export function buildMorningItems(morningIndex, seedText) {
   for (const y of shelfRows) {
     for (let slot = 0; slot < 5; slot++) {
       const x = 78 + slot * 112 + Math.floor(rng() * 14) - 7;
-      add(poolCycle[poolAt++ % poolCycle.length], x, y, 1.04 + rng() * 0.2);
+      add(poolCycle[poolAt++ % poolCycle.length], x, y, 1.18 + rng() * 0.18); // v13: bigger goods, readable in a 350px panel
     }
   }
-  add('crate', 88, 546, 1.28);
-  add('sack', 192, 550, 1.12);
-  add('scale', 296, 538, 1.12);
-  add('basket', 398, 548, 1.18);
-  add('mimi', 518, 486, 1.48); // big foreground Mimi, label shifted clear of her
-  add(morning.boss ? 'raja' : 'rat', morning.boss ? 82 : 146, morning.boss ? 458 : 556, morning.boss ? 1.25 : 0.95);
+  add('crate', 88, 542, 1.42);
+  add('sack', 192, 546, 1.26);
+  add('scale', 296, 534, 1.26);
+  add('basket', 398, 544, 1.32);
+  add('mimi', 516, 480, 1.58); // big foreground Mimi, label shifted clear of her
+  add(morning.boss ? 'raja' : 'rat', morning.boss ? 86 : 138, morning.boss ? 450 : 532, morning.boss ? 1.42 : 1.22); // Raja Tikus in plain sight, cape and crown
   return items;
 }
 

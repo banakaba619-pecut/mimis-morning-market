@@ -328,13 +328,19 @@ export function drawCat(ctx, x, y, s, crown, pose) {
   }
   circle(ctx, 0, -26, 32, '#f68b2e');
   for (const dx of [-16, 0, 16]) line(ctx, dx, -56, dx, -44, '#c25e1e', 4.5);
+  // rosy cheeks + determined brows: Mimi is hunting, not posing
+  ellipse(ctx, -21, -12, 8, 5.5, 'rgba(255,120,140,0.65)');
+  ellipse(ctx, 21, -12, 8, 5.5, 'rgba(255,120,140,0.65)');
+  if (pose !== 'happy' && pose !== 'worried') {
+    line(ctx, -19, -41, -6, -37, INK, 3.5); line(ctx, 19, -41, 6, -37, INK, 3.5);
+  }
   if (pose === 'happy') {
     for (const dir of [-1, 1]) {
       ctx.beginPath(); ctx.arc(dir * 12, -26, 6, Math.PI * 1.08, Math.PI * 1.92);
       ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.stroke();
     }
   } else {
-    circle(ctx, -12, -28, 4.5, INK, null); circle(ctx, 12, -28, 4.5, INK, null);
+    circle(ctx, -12, -28, 5.5, INK, null); circle(ctx, 12, -28, 5.5, INK, null);
     circle(ctx, -10.5, -30, 1.6, '#fff', null); circle(ctx, 13.5, -30, 1.6, '#fff', null);
     if (pose === 'worried') {
       line(ctx, -19, -40, -6, -35, INK, 3.5); line(ctx, 19, -40, 6, -35, INK, 3.5);
@@ -364,6 +370,13 @@ function drawCrown(ctx, x, y, s) {
 }
 export function drawRat(ctx, x, y, s, king) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  // dark cape silhouette behind him, so the culprit reads at a glance
+  ctx.beginPath();
+  ctx.moveTo(-6, -34); ctx.quadraticCurveTo(-52, -6, -44, 44);
+  ctx.quadraticCurveTo(-20, 34, 0, 46); ctx.quadraticCurveTo(24, 34, 42, 44);
+  ctx.quadraticCurveTo(48, -8, 8, -34); ctx.closePath();
+  ctx.fillStyle = 'rgba(58,32,96,0.88)'; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
   ctx.beginPath(); ctx.moveTo(-24, 26); ctx.quadraticCurveTo(-58, 34, -64, 6);
   ctx.lineWidth = 6; ctx.strokeStyle = '#e8a0a8'; ctx.lineCap = 'round'; ctx.stroke();
   ellipse(ctx, 0, 16, 28, 26, '#8d8fa3');
@@ -379,7 +392,7 @@ export function drawRat(ctx, x, y, s, king) {
   for (const dir of [-1, 1]) for (const dy of [0, 6]) {
     line(ctx, dir * 12, -2 + dy, dir * 34, -6 + dy * 1.7, INK, 1.8);
   }
-  if (king) drawCrown(ctx, 0, -40, 1.05);
+  drawCrown(ctx, 0, -40, king ? 1.15 : 0.92); // Raja Tikus, crowned even off-duty
   ctx.restore();
 }
 export function drawChiliIcon(ctx, x, y, s, lit) {
@@ -486,6 +499,11 @@ function drawBackdrop(ctx, morning) {
   const sky = ctx.createLinearGradient(0, 0, 0, PANEL_H);
   sky.addColorStop(0, morning.sky[0]); sky.addColorStop(0.5, morning.sky[1]); sky.addColorStop(1, '#ffe3ae');
   ctx.fillStyle = sky; ctx.fillRect(0, 0, PANEL_W, PANEL_H);
+  // soft god-rays from the morning sun corner
+  ctx.fillStyle = 'rgba(255,215,110,0.16)';
+  for (const [x2, w] of [[210, 46], [360, 60], [520, 44]]) {
+    ctx.beginPath(); ctx.moveTo(60, 30); ctx.lineTo(x2, 300); ctx.lineTo(x2 + w, 300); ctx.closePath(); ctx.fill();
+  }
   // distant hills + rooftops, soft so the stall pops in front
   ctx.fillStyle = 'rgba(90,150,120,0.35)';
   ctx.beginPath(); ctx.moveTo(0, 168);
@@ -526,15 +544,29 @@ function drawBackdrop(ctx, morning) {
 function drawStall(ctx, morning) {
   // stall back wall with three soft arches, so shelves sit in a real place
   rr(ctx, 16, 192, 568, 326, 16);
-  ctx.fillStyle = '#fff1d4'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#b97a3c'; ctx.stroke();
+  const wall = ctx.createLinearGradient(0, 192, 0, 518);
+  wall.addColorStop(0, '#fff6dd'); wall.addColorStop(0.55, '#ffe9bf'); wall.addColorStop(1, '#f7d29a');
+  ctx.fillStyle = wall; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#b97a3c'; ctx.stroke();
+  // dappled morning light through the awning, painterly not flat
+  ctx.fillStyle = 'rgba(255,205,90,0.20)';
+  for (const [x, y, r] of [[120, 300, 58], [330, 262, 44], [500, 340, 62], [220, 440, 50], [430, 470, 42]]) {
+    ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.55, -0.4, 0, Math.PI * 2); ctx.fill();
+  }
   for (const cx of [112, 300, 488]) {
     ctx.beginPath();
     ctx.moveTo(cx - 76, 508); ctx.lineTo(cx - 76, 268);
     ctx.quadraticCurveTo(cx - 76, 214, cx, 214);
     ctx.quadraticCurveTo(cx + 76, 214, cx + 76, 268);
     ctx.lineTo(cx + 76, 508); ctx.closePath();
-    ctx.fillStyle = 'rgba(255,214,150,0.55)'; ctx.fill();
+    const archG = ctx.createLinearGradient(cx - 76, 214, cx + 76, 508);
+    archG.addColorStop(0, 'rgba(255,226,170,0.75)');
+    archG.addColorStop(0.6, 'rgba(255,205,140,0.45)');
+    archG.addColorStop(1, 'rgba(190,120,60,0.35)');
+    ctx.fillStyle = archG; ctx.fill();
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(185,122,60,0.5)'; ctx.stroke();
+    // inner arch shadow on the right jamb gives the niche depth
+    ctx.fillStyle = 'rgba(140,85,30,0.20)';
+    ctx.fillRect(cx + 58, 262, 18, 246);
   }
   // wooden posts + hanging lamps between the arches
   for (const x of [24, 206, 394, 576]) {
@@ -554,13 +586,20 @@ function drawStall(ctx, morning) {
     ctx.fillStyle = 'rgba(120,70,20,0.25)'; ctx.fillRect(30, y + 14, 540, 10);
     rr(ctx, 24, y, 552, 15, 6);
     ctx.fillStyle = '#b97a3c'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.strokeStyle = 'rgba(90,50,15,0.45)'; ctx.lineWidth = 2;
+    for (let gx = 44; gx < 560; gx += 58) {
+      ctx.beginPath(); ctx.moveTo(gx, y + 8);
+      ctx.quadraticCurveTo(gx + 22, y + 4, gx + 46, y + 9); ctx.stroke();
+    }
     for (const x of [60, 300, 540]) {
       ctx.beginPath(); ctx.moveTo(x, y + 15); ctx.lineTo(x + 20, y + 15); ctx.lineTo(x, y + 34); ctx.closePath();
       ctx.fillStyle = '#8a5a28'; ctx.fill();
     }
   }
   // foreground counter: plank front the goods and Mimi stand behind
-  ctx.fillStyle = '#f7c873'; ctx.fillRect(0, 518, PANEL_W, 78);
+  const counterG = ctx.createLinearGradient(0, 518, 0, 596);
+  counterG.addColorStop(0, '#f9d189'); counterG.addColorStop(1, '#e8a95c');
+  ctx.fillStyle = counterG; ctx.fillRect(0, 518, PANEL_W, 78);
   rr(ctx, 8, 510, 584, 24, 9);
   ctx.fillStyle = '#8a5a28'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
   ctx.fillStyle = 'rgba(160,100,40,0.4)';

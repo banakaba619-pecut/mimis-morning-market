@@ -79,7 +79,7 @@ export function drawTopBar(ctx, state) {
   // the chip rows are gone so the panels own the frame
   const rule = weatherRule(morning.weather);
   const chipText = { sunny: 'SUNNY +3/SEC', cloudy: 'CLOUDY HINT-15', rain: 'RAIN WRONG-8s', breeze: 'BREEZE LENSx2.2', storm: 'STORM WRONG-8s' }[morning.weather] || rule.label;
-  fitText(ctx, `MORNING ${morningIndex + 1}/12 · ${morning.name.toUpperCase()} · ${chipText}${morning.festival ? ` · ${morning.festival}` : ''}`, 92, 50, 16, 396, '#fff3d6', 'left');
+  fitText(ctx, `MORNING ${morningIndex + 1}/12 · ${morning.name.toUpperCase()} · ${chipText}${morning.festival ? ` · ${morning.festival}` : ''}`, 92, 50, 16, 378, '#fff3d6', 'left');
   // 12-morning progress: one thin segmented line under the title block
   for (let i = 0; i < 12; i++) {
     rr(ctx, 92 + i * 19, 60, 15, 4, 2);
@@ -90,14 +90,14 @@ export function drawTopBar(ctx, state) {
   const left = total - found;
   const goldenLeft = (state.differences || []).some((d) => d.golden && !d.found);
   const worth = morningWorth({ streak, boss: morning.boss, left, secondsLeft, bonusPerSecond: rule.bonusPerSecond, goldenBonus: goldenLeft ? GOLDEN_BONUS : 0 });
-  rr(ctx, 500, 12, 280, 52, 13);
+  rr(ctx, 486, 9, 308, 58, 14);
   ctx.fillStyle = left === 1 || left === 2 ? '#e2483d' : '#1faa3d'; ctx.fill();
-  ctx.lineWidth = 3.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-  text(ctx, `${left} LEFT`, 640, 32, 40, '#ffffff');
+  ctx.lineWidth = 4; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+  text(ctx, `${left} LEFT`, 640, 31, 47, '#ffffff');
   // at 0 LEFT the remaining value is the banked time bonus, labelled so
   text(ctx, left === 0
     ? `${found} FOUND OF ${total} · TIME BONUS ${state.lastBonus || 0} PTS`
-    : `${found} FOUND OF ${total} · WORTH ${worth} PTS`, 640, 56, 15, '#ffffff');
+    : `${found} FOUND OF ${total} · WORTH ${worth} PTS`, 640, 57, 16, '#ffffff');
   // sambal streak: one flame, one multiplier, hearts + badges beneath
   const mult = Math.min(5, streak + 1);
   text(ctx, 'SAMBAL', 884, 38, 19, '#ffb3a0', 'right');
@@ -159,8 +159,20 @@ export function drawForecastStrip(ctx, state) {
   fitText(ctx, next
     ? `NEXT ▸ M${state.morningIndex + 2} ${next.boss ? 'BOSS RAJA TIKUS' : next.name.toUpperCase()} · ${next.weather.toUpperCase()} · ${differencesForMorning(state.morningIndex + 1)} DIFFS`
     : 'FINAL MORNING · BEAT RAJA TIKUS', 922, y + 29, 16, 286, '#ffffff');
-  text(ctx, `89 DIFFERENCES · 12 MORNINGS`, 922, y + 64, 19, '#ffd23e');
-  text(ctx, `${state.difficulty.toUpperCase()} · ${state.muted ? '✕ SND OFF' : '♪ SND ON'} (0) · 1-3 DIFF`, 922, y + 86, 13.5, '#fff3d6');
+  // chapter cards: the 12 mornings as a card row, current one lit gold,
+  // cleared green with its stars, boss purple — progress at a glance
+  for (let i = 0; i < 12; i++) {
+    const cx = 776 + i * 24.5;
+    const entry = (state.ledger || [])[i];
+    const current = i === state.morningIndex;
+    rr(ctx, cx, y + 50, 22, 30, 5);
+    ctx.fillStyle = current ? '#ffd23e' : entry ? '#1faa3d' : i === 11 ? '#7c4dbd' : 'rgba(255,243,214,0.22)';
+    ctx.fill();
+    ctx.lineWidth = current ? 3 : 1.5; ctx.strokeStyle = current ? '#ffffff' : 'rgba(255,243,214,0.5)'; ctx.stroke();
+    text(ctx, entry && !current ? '★' : `${i + 1}`, cx + 11, y + 66, entry && !current ? 14 : 13,
+      current ? INK : '#ffffff');
+  }
+  fitText(ctx, `CHAPTER ${state.morningIndex + 1} · ${state.morning.name.toUpperCase()} · 89 DIFFS`, 922, y + 88, 13.5, 292, '#fff3d6');
   // clock: under 15s the bell urgency pulses red rings around it
   const low = state.secondsLeft <= 15 && state.phase === 'playing';
   if (low) {
