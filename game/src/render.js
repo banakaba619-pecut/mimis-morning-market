@@ -8,7 +8,7 @@ function rr(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, r);
 }
-function circle(ctx, x, y, r, fill, stroke = INK, lw = 3) {
+function circle(ctx, x, y, r, fill, stroke = INK, lw = 4) { // v14: bolder outlines everywhere
   ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
   if (fill) { ctx.fillStyle = fill; ctx.fill(); }
   if (stroke) { ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.stroke(); }
@@ -16,7 +16,7 @@ function circle(ctx, x, y, r, fill, stroke = INK, lw = 3) {
 function ellipse(ctx, x, y, rx, ry, fill, rot = 0) {
   ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
   ctx.fillStyle = fill; ctx.fill();
-  ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke(); // v14: thicker goods outlines
 }
 function line(ctx, x1, y1, x2, y2, color = INK, lw = 3) {
   ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
@@ -31,14 +31,21 @@ function text(ctx, str, x, y, size, color = INK, align = 'center', weight = 800)
 // ---- individual market goods, each ~70px so a mutation reads at a glance ----
 const DRAW = {
   sun(ctx, it) {
+    // v14: bigger morning sun with a soft halo, still one clean shape
+    const halo = ctx.createRadialGradient(it.x, it.y, 20, it.x, it.y, 62);
+    halo.addColorStop(0, 'rgba(255,210,62,0.55)'); halo.addColorStop(1, 'rgba(255,210,62,0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath(); ctx.arc(it.x, it.y, 62, 0, Math.PI * 2); ctx.fill();
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2;
-      line(ctx, it.x + Math.cos(a) * 34, it.y + Math.sin(a) * 34, it.x + Math.cos(a) * 48, it.y + Math.sin(a) * 48, '#f2a007', 6);
+      line(ctx, it.x + Math.cos(a) * 39, it.y + Math.sin(a) * 39, it.x + Math.cos(a) * 54, it.y + Math.sin(a) * 54, '#f2a007', 7);
     }
-    circle(ctx, it.x, it.y, 30, '#ffd23e');
-    circle(ctx, it.x - 10, it.y - 4, 3.5, INK, null); circle(ctx, it.x + 10, it.y - 4, 3.5, INK, null);
-    ctx.beginPath(); ctx.arc(it.x, it.y + 4, 12, 0.15 * Math.PI, 0.85 * Math.PI);
-    ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.stroke();
+    circle(ctx, it.x, it.y, 35, '#ffd23e', INK, 4);
+    circle(ctx, it.x - 12, it.y - 5, 4, INK, null); circle(ctx, it.x + 12, it.y - 5, 4, INK, null);
+    ctx.fillStyle = 'rgba(255,120,140,0.6)';
+    for (const dx of [-20, 20]) { ctx.beginPath(); ctx.ellipse(it.x + dx, it.y + 7, 7, 4.5, 0, 0, Math.PI * 2); ctx.fill(); }
+    ctx.beginPath(); ctx.arc(it.x, it.y + 5, 14, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
   },
   cloud(ctx, it) {
     ctx.fillStyle = '#ffffff';
@@ -49,9 +56,15 @@ const DRAW = {
     ctx.beginPath(); ctx.arc(it.x, it.y - 6, 30, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
   },
   bird(ctx, it) {
-    ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.arc(it.x - 13, it.y, 13, Math.PI * 1.15, Math.PI * 1.95); ctx.stroke();
-    ctx.beginPath(); ctx.arc(it.x + 13, it.y, 13, Math.PI * 1.05, Math.PI * 1.85); ctx.stroke();
+    // v14: plump little body between bolder wings, reads as a bird not a mark
+    ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(it.x - 15, it.y, 15, Math.PI * 1.12, Math.PI * 1.95); ctx.stroke();
+    ctx.beginPath(); ctx.arc(it.x + 15, it.y, 15, Math.PI * 1.05, Math.PI * 1.88); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(it.x, it.y + 3, 9, 6.5, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.lineWidth = 3; ctx.stroke();
+    circle(ctx, it.x + 3, it.y + 1, 1.8, INK, null);
+    ctx.beginPath(); ctx.moveTo(it.x + 8, it.y + 3); ctx.lineTo(it.x + 15, it.y + 5); ctx.lineTo(it.x + 8, it.y + 7); ctx.closePath();
+    ctx.fillStyle = '#f2a007'; ctx.fill();
   },
   bunting(ctx, it) {
     const cols = ['#e2483d', '#f2b134', '#3d9b4f', '#1f7fa8', '#d94f8e'];
@@ -88,7 +101,7 @@ const DRAW = {
   crate(ctx, it) {
     for (const [dx, dy] of [[-24, -26], [0, -34], [24, -26], [-12, -16], [12, -16]]) circle(ctx, it.x + dx, it.y + dy, 15, it.color);
     rr(ctx, it.x - 42, it.y - 14, 84, 46, 5);
-    ctx.fillStyle = '#b97a3c'; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.fillStyle = '#b97a3c'; ctx.fill(); ctx.lineWidth = 4.5; ctx.strokeStyle = INK; ctx.stroke();
     line(ctx, it.x - 42, it.y + 2, it.x + 42, it.y + 2, '#8a5a28', 4);
     line(ctx, it.x - 42, it.y + 17, it.x + 42, it.y + 17, '#8a5a28', 4);
   },
@@ -96,13 +109,13 @@ const DRAW = {
     for (const [dx, dy] of [[-22, -24], [2, -32], [24, -22]]) circle(ctx, it.x + dx, it.y + dy, 14, it.color);
     ctx.beginPath(); ctx.moveTo(it.x - 40, it.y - 12); ctx.lineTo(it.x + 40, it.y - 12);
     ctx.lineTo(it.x + 28, it.y + 32); ctx.lineTo(it.x - 28, it.y + 32); ctx.closePath();
-    ctx.fillStyle = '#d9a45b'; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.fillStyle = '#d9a45b'; ctx.fill(); ctx.lineWidth = 4.5; ctx.strokeStyle = INK; ctx.stroke();
     line(ctx, it.x - 36, it.y + 2, it.x + 36, it.y + 2, '#a8742f', 3.5);
     line(ctx, it.x - 32, it.y + 16, it.x + 32, it.y + 16, '#a8742f', 3.5);
   },
   jar(ctx, it) {
     rr(ctx, it.x - 24, it.y - 30, 48, 62, 10);
-    ctx.fillStyle = it.color; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.fillStyle = it.color; ctx.fill(); ctx.lineWidth = 4.5; ctx.strokeStyle = INK; ctx.stroke();
     rr(ctx, it.x - 27, it.y - 42, 54, 14, 6);
     ctx.fillStyle = '#8a5a28'; ctx.fill(); ctx.stroke();
     rr(ctx, it.x - 15, it.y - 12, 30, 26, 5);
@@ -186,12 +199,12 @@ const DRAW = {
   },
   bread(ctx, it) {
     rr(ctx, it.x - 38, it.y - 20, 76, 44, 20);
-    ctx.fillStyle = '#e0a458'; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.fillStyle = '#e0a458'; ctx.fill(); ctx.lineWidth = 4.5; ctx.strokeStyle = INK; ctx.stroke();
     for (const dx of [-20, 0, 20]) line(ctx, it.x + dx - 7, it.y - 12, it.x + dx + 7, it.y + 2, '#b97a3c', 5);
   },
   cake(ctx, it) {
     rr(ctx, it.x - 38, it.y - 4, 76, 34, 7);
-    ctx.fillStyle = it.color; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.fillStyle = it.color; ctx.fill(); ctx.lineWidth = 4.5; ctx.strokeStyle = INK; ctx.stroke();
     rr(ctx, it.x - 38, it.y - 16, 76, 16, 7);
     ctx.fillStyle = '#fff6e3'; ctx.fill(); ctx.stroke();
     for (const dx of [-24, 0, 24]) circle(ctx, it.x + dx, it.y - 24, 8, '#e2483d');
@@ -199,7 +212,7 @@ const DRAW = {
   },
   eggs(ctx, it) {
     rr(ctx, it.x - 42, it.y - 8, 84, 36, 7);
-    ctx.fillStyle = '#cbb59a'; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.fillStyle = '#cbb59a'; ctx.fill(); ctx.lineWidth = 4.5; ctx.strokeStyle = INK; ctx.stroke();
     for (const dx of [-28, -9, 9, 28]) ellipse(ctx, it.x + dx, it.y - 16, 11, 15, '#fff6e3');
     line(ctx, it.x - 42, it.y + 10, it.x + 42, it.y + 10, '#a68a68', 3.5);
   },
@@ -355,6 +368,19 @@ export function drawCat(ctx, x, y, s, crown, pose) {
   for (const dir of [-1, 1]) for (const dy of [-4, 3]) {
     line(ctx, dir * 18, -16 + dy, dir * 38, -19 + dy * 1.6, INK, 2);
   }
+  // v14 signature: teal market scarf with a chili pin, same in both panels
+  ctx.beginPath();
+  ctx.moveTo(-27, 2); ctx.quadraticCurveTo(0, 16, 27, 2);
+  ctx.lineTo(24, 16); ctx.quadraticCurveTo(0, 29, -24, 16); ctx.closePath();
+  ctx.fillStyle = '#1f7fa8'; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.stroke();
+  line(ctx, -24, 9, 24, 9, 'rgba(255,255,255,0.55)', 3);
+  ctx.beginPath();
+  ctx.moveTo(14, 14); ctx.lineTo(26, 14); ctx.lineTo(21, 36); ctx.lineTo(11, 30); ctx.closePath();
+  ctx.fillStyle = '#166a8f'; ctx.fill(); ctx.lineWidth = 3; ctx.stroke();
+  circle(ctx, 17, 15, 6, '#ffd23e', INK, 2.5);
+  ctx.beginPath(); ctx.moveTo(15, 18); ctx.quadraticCurveTo(22, 20, 20, 26);
+  ctx.quadraticCurveTo(16, 22, 14, 19); ctx.closePath();
+  ctx.fillStyle = '#e2483d'; ctx.fill();
   ellipse(ctx, -20, 56, 13, 8, '#f68b2e'); ellipse(ctx, 20, 56, 13, 8, '#f68b2e');
   if (crown) drawCrown(ctx, 0, -62, 1);
   ctx.restore();
@@ -364,8 +390,15 @@ function drawCrown(ctx, x, y, s) {
   ctx.beginPath();
   ctx.moveTo(-24, 8); ctx.lineTo(-24, -14); ctx.lineTo(-12, -2); ctx.lineTo(0, -20);
   ctx.lineTo(12, -2); ctx.lineTo(24, -14); ctx.lineTo(24, 8); ctx.closePath();
-  ctx.fillStyle = '#ffd23e'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.fillStyle = '#ffd23e'; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = INK; ctx.stroke();
+  circle(ctx, -13, 0, 4, '#1f7fa8', INK, 2);
   circle(ctx, 0, 0, 5, '#e2483d', INK, 2);
+  circle(ctx, 13, 0, 4, '#3d9b4f', INK, 2);
+  // v14: crown sparkles so Raja Tikus glints even at cover size
+  for (const [sx, sy, ss] of [[-27, -18, 15], [27, -22, 18], [8, -30, 13]]) {
+    text(ctx, '✦', sx, sy, ss, '#f7b500');
+    text(ctx, '✦', sx, sy, ss * 0.55, '#fff3b0');
+  }
   ctx.restore();
 }
 export function drawRat(ctx, x, y, s, king) {
@@ -504,6 +537,12 @@ function drawBackdrop(ctx, morning) {
   for (const [x2, w] of [[210, 46], [360, 60], [520, 44]]) {
     ctx.beginPath(); ctx.moveTo(60, 30); ctx.lineTo(x2, 300); ctx.lineTo(x2 + w, 300); ctx.closePath(); ctx.fill();
   }
+  // v14: distant morning birds, identical in both panels (never a difference)
+  ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(58,36,16,0.75)'; ctx.lineCap = 'round';
+  for (const [bx, by, bs] of [[402, 54, 0.72], [452, 80, 0.55], [150, 30, 0.5]]) {
+    ctx.beginPath(); ctx.arc(bx - 13 * bs, by, 13 * bs, Math.PI * 1.12, Math.PI * 1.95); ctx.stroke();
+    ctx.beginPath(); ctx.arc(bx + 13 * bs, by, 13 * bs, Math.PI * 1.05, Math.PI * 1.88); ctx.stroke();
+  }
   // distant hills + rooftops, soft so the stall pops in front
   ctx.fillStyle = 'rgba(90,150,120,0.35)';
   ctx.beginPath(); ctx.moveTo(0, 168);
@@ -611,10 +650,16 @@ function drawStall(ctx, morning) {
     ctx.beginPath();
     ctx.moveTo(i * 60, 166); ctx.lineTo(i * 60 + 60, 166); ctx.lineTo(i * 60 + 50, 204); ctx.lineTo(i * 60 + 10, 204); ctx.closePath();
     ctx.fillStyle = i % 2 ? a : b; ctx.fill();
-    ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(58,36,16,0.5)'; ctx.stroke();
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(58,36,16,0.65)'; ctx.stroke();
+    // v14: crisp stripe shading — sunlit centre, shaded seam, scallop trim
+    line(ctx, i * 60 + 30, 170, i * 60 + 30, 200, 'rgba(255,255,255,0.45)', 9);
+    line(ctx, i * 60 + 56, 170, i * 60 + 47, 200, 'rgba(58,36,16,0.28)', 7);
     ctx.beginPath(); ctx.arc(i * 60 + 30, 204, 18, 0, Math.PI);
     ctx.fillStyle = i % 2 ? a : b; ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(i * 60 + 30, 204, 11, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.stroke();
   }
+  line(ctx, 0, 166, PANEL_W, 166, INK, 4);
 }
 
 // Draw one whole panel at (ox, oy), scaled to its display size.
@@ -690,10 +735,20 @@ function drawHintQuadrant(ctx, quad, pulse) {
 // Clean found marker, identical on both panels: green ring + check badge.
 export function drawFoundMarker(ctx, x, y, pop = 1) {
   const r = 34 * pop;
+  // v14: soft green glow under the ring, found spots pop off the scene
+  const glow = ctx.createRadialGradient(x, y, r * 0.55, x, y, r * 1.55);
+  glow.addColorStop(0, 'rgba(31,170,61,0)');
+  glow.addColorStop(0.72, 'rgba(31,170,61,0.38)');
+  glow.addColorStop(1, 'rgba(31,170,61,0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(x, y, r * 1.55, 0, Math.PI * 2); ctx.fill();
+  ctx.save();
+  ctx.shadowColor = 'rgba(31,170,61,0.85)'; ctx.shadowBlur = 14;
   ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
-  ctx.lineWidth = 10; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+  ctx.lineWidth = 11; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+  ctx.restore();
   ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
-  ctx.lineWidth = 6; ctx.strokeStyle = '#1faa3d'; ctx.stroke();
+  ctx.lineWidth = 6.5; ctx.strokeStyle = '#1faa3d'; ctx.stroke();
   circle(ctx, x + r * 0.72, y - r * 0.72, 15, '#1faa3d');
   ctx.beginPath();
   ctx.moveTo(x + r * 0.72 - 8, y - r * 0.72);

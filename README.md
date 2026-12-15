@@ -12,7 +12,10 @@ morning he changes 12 things**, the bell rings in 60 seconds, only
 2 hints are allowed, and every find pays double. One layered hero scene
 per panel — dock and boats behind, arched stall in the middle, counter
 and a big foreground Mimi in front — with clean markers and a slim HUD
-so the twin pictures own the frame.
+so the twin pictures own the frame. A bigger haloed morning sun, plump
+birds, crisp striped awnings, thick goods outlines, glowing found
+markers, Mimi's teal scarf with a chili pin, and sparkles on Raja
+Tikus's jeweled crown keep every shape readable at cover size.
 
 ## How to play
 

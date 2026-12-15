@@ -38,11 +38,11 @@ export function buildMorningItems(morningIndex, seedText) {
     items.push({ id: id++, kind, x, y, s, color: pick(rng, ITEM_COLORS), variant: Math.floor(rng() * 3), label: '', ...extra });
   };
   add('bunting', 300, 74, 1);
-  add('sun', 72, 62, 1.18);
+  add('sun', 78, 68, 1.24); // v14: bigger morning sun, clear of the panel edge
   add('cloud', 216, 54, 0.95);
   add('cloud', 468, 46, 0.75);
-  add('bird', 336, 88, 1);
-  add('bird', 524, 100, 0.8);
+  add('bird', 336, 88, 1.08);
+  add('bird', 524, 100, 0.88);
   add('sign', 300, 146, 1.12, { label: morning.sign, price: morning.price });
   add('clock', 84, 146, 1.18);
   const shelfRows = [262, 364, 466];
