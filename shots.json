@@ -1,6 +1,6 @@
 [
   { "name": "1-cover-market.jpg", "query": "?shot=cover&seed=pasar-pagi" },
-  { "name": "2-hint-spice.jpg", "query": "?shot=hint&seed=pasar-pagi" },
+  { "name": "2-shop-upgrades.jpg", "query": "?shot=shop&seed=pasar-pagi" },
   { "name": "3-boss-raja-tikus.jpg", "query": "?shot=boss&seed=pasar-pagi" },
   { "name": "4-ledger-12-mornings.jpg", "query": "?shot=ledger&seed=pasar-pagi" }
 ]

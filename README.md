@@ -45,8 +45,16 @@ every find pays double.
   difference with its mutation-type glyph (grey `?` while it hides). Under
   15 seconds the bell urgency pulses red rings around the clock and Mimi
   looks worried; on a ×4+ streak she throws her paws up.
+- **Coins, quest + shop** — finds pay 10 coins (boss 20), each morning has a
+  rotating daily quest on the bottom strip (`QUEST STREAK x4 3/4 · +40 COINS`),
+  and between mornings the shop sells real help: **B** hint +1 (30), **N**
+  twin lens +0.2× permanent (50), **T** time +15s next morning (40) — cards
+  are clickable too. Difficulty (EASY/NORM/HARD) and sound (SND ON/OFF) chips
+  sit in the top bar; the keyboard legend (`H HINT · M LENS · 1-3 DIFF ·
+  0 SOUND`) is always on the bottom strip. Found markers link up with dashed
+  orange **combo chain arcs** in find order on both panels.
 - Clear a morning for stars and a ledger entry (weather + stars + points per
-  morning); clear all 12 to beat Raja Tikus.
+  morning); clear all 12 to beat Raja Tikus under a confetti win screen.
 
 Deterministic seeded scenes, canvas vector art, WebAudio pops and chimes,
 no network, no build step: open `game/index.html` in a desktop browser.

@@ -53,6 +53,26 @@ export function morningWorth({ streak, boss, left, secondsLeft, bonusPerSecond }
   for (let i = 0; i < left; i++) worth += basePoints(boss) * Math.min(MAX_STREAK_MULTIPLIER, streak + 1 + i);
   return worth;
 }
+// Daily quest: one rotating goal per morning, paid in shop coins.
+export function questFor(morningIndex) {
+  const quests = [
+    { type: 'streak', target: 4, label: 'QUEST STREAK x4', reward: 40 },
+    { type: 'finds', target: 5, label: 'QUEST FIND 5', reward: 30 },
+    { type: 'clean', target: 3, label: 'QUEST 3 CLEAN FINDS', reward: 40 },
+  ];
+  return quests[morningIndex % quests.length];
+}
+export function questProgress(quest, state) {
+  if (quest.type === 'streak') return Math.min(quest.target, state.bestStreak);
+  if (quest.type === 'clean') return Math.min(quest.target, state.bestClean);
+  return Math.min(quest.target, state.found);
+}
+// Between-morning shop: coins from finds/quests buy real next-morning help.
+export const SHOP_ITEMS = [
+  { id: 'hint', key: 'B', name: 'HINT +1', detail: 'extra hint next morning', price: 30 },
+  { id: 'lens', key: 'N', name: 'LENS +0.2x', detail: 'sharper twin lens forever', price: 50 },
+  { id: 'time', key: 'T', name: 'TIME +15s', detail: 'later bell next morning', price: 40 },
+];
 export function formatClock(seconds) {
   const s = Math.max(0, Math.ceil(seconds));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
