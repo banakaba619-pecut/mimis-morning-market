@@ -428,16 +428,20 @@ export function drawPanel(ctx, ox, oy, morning, items, opts = {}) {
   }
   if (opts.hintQuadrant) drawHintQuadrant(ctx, opts.hintQuadrant, opts.pulse || 0);
   ctx.restore();
-  // frame + panel label
+  // frame only; the label pill is drawn last (drawPanelLabel) so found
+  // markers and Mimi can never cover its text in a screenshot.
   rr(ctx, ox, oy, PANEL_W, PANEL_H, 18);
   ctx.lineWidth = 6; ctx.strokeStyle = INK; ctx.stroke();
-  if (opts.label) {
-    const labelW = opts.label.length * 12.5 + 30;
-    rr(ctx, ox + (PANEL_W - labelW) / 2, oy + PANEL_H - 42, labelW, 32, 10);
-    ctx.fillStyle = INK; ctx.fill();
-    ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffd23e'; ctx.stroke();
-    text(ctx, opts.label, ox + PANEL_W / 2, oy + PANEL_H - 25, 19, '#ffd23e');
-  }
+}
+
+// Panel name pill, bottom centre shifted left of Mimi, drawn on top.
+export function drawPanelLabel(ctx, ox, oy, label) {
+  const labelW = label.length * 12.5 + 30;
+  const cx = ox + PANEL_W / 2 - 20;
+  rr(ctx, cx - labelW / 2, oy + PANEL_H - 42, labelW, 32, 10);
+  ctx.fillStyle = INK; ctx.fill();
+  ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffd23e'; ctx.stroke();
+  text(ctx, label, cx, oy + PANEL_H - 25, 19, '#ffd23e');
 }
 
 function drawHintQuadrant(ctx, quad, pulse) {

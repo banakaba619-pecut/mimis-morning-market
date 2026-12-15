@@ -7,8 +7,10 @@
 Mimi the orange tabby opens her Indonesian morning market — but Raja Tikus
 the rat king sneaks in first and changes **7 things** in the right-hand
 panel. Spot all 7 differences in each of **12 mornings** (fruit stall,
-coffee warung, flower corner, fish dock, spice row … and the Raja Tikus
-boss stall last) before the market bell rings.
+coffee warung, flower corner, fish dock, spice row …) before the market
+bell rings — and on the final **Raja Tikus boss morning he changes 12
+things**, the bell rings in 60 seconds, only 2 hints are allowed, and
+every find pays double.
 
 ## How to play
 
@@ -17,9 +19,11 @@ boss stall last) before the market bell rings.
 - **Sambal streak** — consecutive finds raise the multiplier ×1 → ×5.
   A wrong click costs **−5 seconds** and puts the streak out.
 - **Exact forecast** — the strip always shows the maths:
-  `NEXT FIND 120 PTS = 40 BASE x3 STREAK`, hint −30, clear bonus +2/sec left.
+  `NEXT FIND 120 PTS = 40 BASE x3 STREAK` (boss: `80 BOSS BASE`), hint −30,
+  clear bonus +2/sec left. A 12-segment strip tracks the mornings.
 - **H** — quadrant hint (3 per morning, −30 pts): a dashed quadrant lights up.
-- **M** — magnifier lens follows the mouse at 1.9× zoom.
+- **M** — **twin magnifier**: the same 1.8× lens mirrored in both panels
+  at the cursor's spot, so a difference can be compared inside the lenses.
 - **Arrow keys + Enter** — move the reticle and mark by keyboard.
 - **1 / 2 / 3** — easy / normal / hard timers. **R** restart, **0** mute.
 - Six mutation kinds: vanish, recolor, resize, shift, relabel (watch the

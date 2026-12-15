@@ -5,6 +5,10 @@ import { makeRng, pick } from './rng.js';
 export const PANEL_W = 600;
 export const PANEL_H = 596;
 export const DIFFERENCES_PER_MORNING = 7;
+export const BOSS_DIFFERENCES = 12; // Morning 12 escalates: 12 diffs, 60s, 2 hints, double points.
+export function differencesForMorning(morningIndex) {
+  return morningIndex === 11 ? BOSS_DIFFERENCES : DIFFERENCES_PER_MORNING;
+}
 
 export const MORNINGS = [
   { name: 'Fruit Stall', sign: 'BUAH SEGAR', price: 'Rp5rb', awning: ['#e2483d', '#fff6e3'], sky: ['#aee3ff', '#fff3cf'], pool: ['crate', 'melon', 'pineapple', 'banana', 'basket', 'jar'] },
@@ -55,13 +59,13 @@ export function buildMorningItems(morningIndex, seedText) {
   add('sack', 196, 552, 1);
   add('scale', 300, 540, 1);
   add('basket', 404, 550, 1.05);
-  add('mimi', 512, 500, 1.25);
+  add('mimi', 524, 502, 1.18); // shifted right/down so the panel label stays readable
   add(morning.boss ? 'raja' : 'rat', morning.boss ? 82 : 150, morning.boss ? 462 : 558, morning.boss ? 1.12 : 0.85);
   return items;
 }
 
 export function morningTimerSeconds(morningIndex, difficulty) {
-  const base = morningIndex === 11 ? 75 : 95 - morningIndex * 2;
+  const base = morningIndex === 11 ? 60 : 95 - morningIndex * 2; // boss bell rings sooner
   if (difficulty === 'easy') return base + 35;
   if (difficulty === 'hard') return Math.max(45, base - 28);
   return base;

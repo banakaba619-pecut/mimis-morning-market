@@ -18,13 +18,19 @@ export function drawBackground(ctx) {
 }
 
 export function drawTopBar(ctx, state) {
-  const { morning, morningIndex, found, total, streak, score, secondsLeft, timerTotal, hintsLeft } = state;
+  const { morning, morningIndex, found, total, streak, score, secondsLeft, timerTotal, hintsLeft, hintsMax } = state;
   rr(ctx, 16, 10, VIEW_W - 32, 82, 16);
   ctx.fillStyle = '#3a2410'; ctx.fill();
   ctx.lineWidth = 4; ctx.strokeStyle = '#f2b134'; ctx.stroke();
   drawCat(ctx, 58, 40, 0.55, false);
   text(ctx, "MIMI'S MORNING MARKET", 104, 34, 27, '#ffd23e', 'left');
-  text(ctx, `MORNING ${morningIndex + 1}/12 · ${morning.name.toUpperCase()}`, 104, 66, 19, '#fff3d6', 'left');
+  text(ctx, `MORNING ${morningIndex + 1}/12 · ${morning.name.toUpperCase()}`, 104, 60, 19, '#fff3d6', 'left');
+  // 12-morning progress segments: cleared green, current gold, boss purple
+  for (let i = 0; i < 12; i++) {
+    rr(ctx, 104 + i * 29, 73, 24, 7, 3);
+    ctx.fillStyle = i < morningIndex ? '#1faa3d' : i === morningIndex ? '#ffd23e' : i === 11 ? '#7c4dbd' : 'rgba(255,243,214,0.3)';
+    ctx.fill();
+  }
   // giant remaining counter, the criteria-1 anchor
   const left = total - found;
   rr(ctx, 478, 16, 324, 70, 14);
@@ -38,7 +44,7 @@ export function drawTopBar(ctx, state) {
   text(ctx, `x${Math.min(5, streak + 1)}`, 1072, 58, 40, '#ff7a4d');
   // score + hints
   text(ctx, `SCORE ${score}`, 1182, 34, 23, '#ffd23e');
-  text(ctx, `HINTS ${'●'.repeat(hintsLeft)}${'○'.repeat(Math.max(0, 3 - hintsLeft))}`, 1188, 66, 19, '#fff3d6');
+  text(ctx, `HINTS ${'●'.repeat(hintsLeft)}${'○'.repeat(Math.max(0, (hintsMax || 3) - hintsLeft))}`, 1188, 66, 19, '#fff3d6');
   // timer bar under the top bar, red as it drains
   const frac = Math.max(0, Math.min(1, secondsLeft / timerTotal));
   rr(ctx, 16, 94, VIEW_W - 32, 0, 0);
@@ -53,8 +59,10 @@ export function drawForecastStrip(ctx, state) {
   rr(ctx, 16, y, VIEW_W - 32, 82, 16);
   ctx.fillStyle = '#3a2410'; ctx.fill();
   ctx.lineWidth = 4; ctx.strokeStyle = '#f2b134'; ctx.stroke();
-  text(ctx, forecastLine(state.streak), 36, y + 30, 34, '#7dff8a', 'left');
-  text(ctx, `HINT -${HINT_COST} PTS (H) · WRONG CLICK -${WRONG_SECONDS}s + STREAK OUT · CLEAR BONUS +${TIME_BONUS_PER_SECOND}/SEC LEFT`,
+  text(ctx, forecastLine(state.streak, state.morning.boss), 36, y + 30, 34, '#7dff8a', 'left');
+  text(ctx, state.morning.boss
+    ? `BOSS: 12 DIFFS · FINDS PAY x2 · ONLY 2 HINTS · WRONG -${WRONG_SECONDS}s · BONUS +${TIME_BONUS_PER_SECOND}/SEC`
+    : `HINT -${HINT_COST} PTS (H) · TWIN LENS (M) · WRONG CLICK -${WRONG_SECONDS}s + STREAK OUT · CLEAR BONUS +${TIME_BONUS_PER_SECOND}/SEC LEFT`,
     36, y + 63, 19, '#fff3d6', 'left');
   // clock, big and red when low
   const low = state.secondsLeft <= 15;

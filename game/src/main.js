@@ -1,12 +1,12 @@
-// Mimi's Morning Market — spot 7 differences in 12 mornings, sambal streak x5.
-// Raja Tikus sneaks 7 changes into the right panel every morning; find them all
+// Mimi's Morning Market — spot 7 differences in 12 mornings, sambal streak x5,
+// boss morning 12 differences. Raja Tikus sneaks changes into the right panel; find them all
 // before the market bell. State machine: playing -> morning-clear ledger -> next.
 import { MORNINGS, PANEL_W, PANEL_H, buildMorningItems, morningTimerSeconds } from './scenes.js';
 import { mutateMorning, quadrantName } from './mutations.js';
-import { drawPanel, drawFoundMarker, drawWrongMark, rr, text, INK } from './render.js';
+import { drawPanel, drawPanelLabel, drawFoundMarker, drawWrongMark, rr, text, INK } from './render.js';
 import { VIEW_W, VIEW_H, PANEL_Y, LEFT_X, RIGHT_X, drawBackground, drawTopBar, drawForecastStrip, drawBanner, drawLedger } from './hud.js';
 import { attachInput } from './input.js';
-import { BASE_POINTS, HINT_COST, WRONG_SECONDS, TIME_BONUS_PER_SECOND, nextMultiplier, morningStars } from './score.js';
+import { basePoints, HINT_COST, WRONG_SECONDS, TIME_BONUS_PER_SECOND, nextMultiplier, morningStars } from './score.js';
 import { playFind, playWrong, playHint, playMorningClear, playBoss, toggleMute } from './audio.js';
 
 const canvas = document.getElementById('game');
@@ -21,7 +21,7 @@ const state = {
   morningIndex: 0, morning: MORNINGS[0],
   items: [], twinItems: [], differences: [],
   found: 0, total: 7, streak: 0, bestStreak: 0, score: 0,
-  wrong: 0, hintsLeft: 3, hintsUsed: 0, hintQuadrant: null, hintUntil: 0,
+  wrong: 0, hintsLeft: 3, hintsMax: 3, hintsUsed: 0, hintQuadrant: null, hintUntil: 0,
   secondsLeft: 90, timerTotal: 90, difficulty: 'normal',
   ledger: [], lastBonus: 0, finished: false,
   mouse: { x: 940, y: 360 }, magnifier: true, reticle: null,
@@ -39,7 +39,8 @@ function startMorning(index, keepScore = true) {
   state.differences = differences;
   state.total = differences.length;
   state.found = 0; state.streak = 0; state.wrong = 0;
-  state.hintsLeft = 3; state.hintsUsed = 0; state.hintQuadrant = null;
+  state.hintsMax = state.morning.boss ? 2 : 3; // boss morning: scarcer help
+  state.hintsLeft = state.hintsMax; state.hintsUsed = 0; state.hintQuadrant = null;
   state.timerTotal = morningTimerSeconds(index, state.difficulty);
   state.secondsLeft = state.timerTotal;
   state.phase = 'playing'; state.finished = false;
@@ -74,7 +75,7 @@ function markAt(px, py, side) {
   if (hit) {
     hit.found = true;
     const mult = nextMultiplier(state.streak);
-    const points = BASE_POINTS * mult;
+    const points = basePoints(state.morning.boss) * mult;
     state.score += points;
     state.found += 1;
     state.streak += 1;
@@ -164,7 +165,7 @@ function applyShot(name) {
     for (let i = 0; i < 4; i++) { state.differences[i].found = true; state.popAt[state.differences[i].id] = -10; }
     state.found = 4; state.streak = 2; // next find pays 40 x3 = 120
     state.secondsLeft = 47; state.timerTotal = 89;
-    state.mouse = { x: LEFT_X + 452, y: PANEL_Y + 352 };
+    state.mouse = { x: LEFT_X + 297, y: PANEL_Y + 364 }; // lens on the extra-fish difference
   } else if (name === 'hint') {
     startMorning(5); // Spice Row, quadrant hint burning
     state.score = 620;
@@ -173,53 +174,61 @@ function applyShot(name) {
     state.hintQuadrant = quadrantName(state.differences[2]);
     state.hintUntil = 999;
     state.secondsLeft = 58; state.timerTotal = 85;
-    state.mouse = { x: LEFT_X + 452, y: PANEL_Y + 352 };
+    state.mouse = { x: LEFT_X + 522, y: PANEL_Y + 364 }; // lens on the shifted bottle
   } else if (name === 'boss') {
-    startMorning(11); // Raja Tikus himself
+    startMorning(11); // Raja Tikus himself: 12 differences, double points
     state.score = 2980;
-    for (let i = 0; i < 3; i++) { state.differences[i].found = true; state.popAt[state.differences[i].id] = -10; }
-    state.found = 3; state.streak = 3;
-    state.secondsLeft = 39; state.timerTotal = 75;
-    state.mouse = { x: LEFT_X + 452, y: PANEL_Y + 352 };
+    for (const i of [0, 1, 2, 7, 8]) { state.differences[i].found = true; state.popAt[state.differences[i].id] = -10; }
+    state.found = 5; state.streak = 3; // next boss find pays 80 x4 = 320
+    state.hintsLeft = 1; state.hintsUsed = 1;
+    state.secondsLeft = 39; state.timerTotal = 60;
+    state.mouse = { x: LEFT_X + 411, y: PANEL_Y + 364 }; // lens on the extra chili
   } else if (name === 'ledger') {
     startMorning(11);
     state.ledger = MORNINGS.map((m, i) => ({ stars: i % 3 === 2 ? 2 : 3, points: 420 + i * 35 }));
     state.score = state.ledger.reduce((s, e) => s + e.points, 0);
-    state.found = 7; state.streak = 5; state.lastBonus = 78;
+    state.found = state.total; state.streak = 5; state.lastBonus = 78;
     for (const d of state.differences) { d.found = true; state.popAt[d.id] = -10; }
-    state.secondsLeft = 39; state.timerTotal = 75;
+    state.secondsLeft = 39; state.timerTotal = 60;
     state.finished = true; state.phase = 'finished';
   }
 }
 
+// Twin magnifier: the same lens mirrored in BOTH panels at the cursor's
+// relative spot, so the panels stay near-identical and a difference can be
+// compared inside the two lenses. Smaller than a single lens, ears clear.
 function drawMagnifier() {
   if (!state.magnifier || state.phase !== 'playing') return;
   const panel = panelAt(state.mouse.x, state.mouse.y);
   if (!panel) return;
-  const ox = panel.side === 'left' ? LEFT_X : RIGHT_X;
-  const items = panel.side === 'left' ? state.items : state.twinItems;
-  const R = 82; const zoom = 1.9;
-  ctx.save();
-  ctx.beginPath(); ctx.arc(state.mouse.x, state.mouse.y, R, 0, Math.PI * 2); ctx.clip();
-  ctx.translate(state.mouse.x, state.mouse.y);
-  ctx.scale(zoom, zoom);
-  ctx.translate(-state.mouse.x, -state.mouse.y);
-  drawPanel(ctx, ox, PANEL_Y, state.morning, items, {});
-  for (const d of state.differences) if (d.found) drawFoundMarker(ctx, ox + d.x, PANEL_Y + d.y);
-  ctx.restore();
-  ctx.beginPath(); ctx.arc(state.mouse.x, state.mouse.y, R, 0, Math.PI * 2);
-  ctx.lineWidth = 9; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-  ctx.beginPath(); ctx.arc(state.mouse.x, state.mouse.y, R, 0, Math.PI * 2);
-  ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(state.mouse.x + R * 0.7, state.mouse.y + R * 0.7);
-  ctx.lineTo(state.mouse.x + R * 0.7 + 34, state.mouse.y + R * 0.7 + 34);
-  ctx.lineWidth = 15; ctx.strokeStyle = '#7a4a21'; ctx.lineCap = 'round'; ctx.stroke();
-  rr(ctx, state.mouse.x - 52, state.mouse.y - R - 34, 104, 28, 9);
-  ctx.fillStyle = INK; ctx.fill();
-  text(ctx, 'MAGNIFIER', state.mouse.x, state.mouse.y - R - 19, 16, '#ffd23e');
+  const R = 58; const zoom = 1.8;
+  const hint = state.hintQuadrant && state.time < state.hintUntil ? state.hintQuadrant : null;
+  for (const side of ['left', 'right']) {
+    const ox = side === 'left' ? LEFT_X : RIGHT_X;
+    const items = side === 'left' ? state.items : state.twinItems;
+    const cx = ox + panel.px; const cy = PANEL_Y + panel.py;
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
+    ctx.translate(cx, cy);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-cx, -cy);
+    drawPanel(ctx, ox, PANEL_Y, state.morning, items, { hintQuadrant: hint, pulse: state.time });
+    for (const d of state.differences) if (d.found) drawFoundMarker(ctx, ox + d.x, PANEL_Y + d.y);
+    ctx.restore();
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.lineWidth = 8; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.lineWidth = 4.5; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx + R * 0.7, cy + R * 0.7);
+    ctx.lineTo(cx + R * 0.7 + 17, cy + R * 0.7 + 17);
+    ctx.lineWidth = 13; ctx.strokeStyle = '#7a4a21'; ctx.lineCap = 'round'; ctx.stroke();
+    const chipX = ox + Math.max(78, Math.min(PANEL_W - 78, panel.px));
+    rr(ctx, chipX - 74, cy - R - 32, 148, 27, 9);
+    ctx.fillStyle = INK; ctx.fill();
+    text(ctx, 'TWIN LENS x1.8', chipX, cy - R - 18, 16, '#ffd23e');
+  }
 }
-
 function draw() {
   drawBackground(ctx);
   drawTopBar(ctx, state);
@@ -250,6 +259,8 @@ function draw() {
     }
   }
   drawMagnifier();
+  drawPanelLabel(ctx, LEFT_X, PANEL_Y, 'MIMI LEFT IT');
+  drawPanelLabel(ctx, RIGHT_X, PANEL_Y, 'RAJA TIKUS DID IT');
   drawForecastStrip(ctx, state);
   if (state.banner && state.time < state.banner.until && state.phase === 'playing') {
     drawBanner(ctx, state.banner.text, state.banner.sub, state.banner.color);
@@ -283,7 +294,7 @@ window.__mimi = {
   snapshot: () => ({
     phase: state.phase, morning: state.morningIndex + 1, name: state.morning.name,
     found: state.found, total: state.total, left: state.total - state.found,
-    streak: state.streak, score: state.score, secondsLeft: Math.ceil(state.secondsLeft),
+    streak: state.streak, score: state.score, secondsLeft: Math.ceil(state.secondsLeft), hintsLeft: state.hintsLeft, hintsMax: state.hintsMax,
     differences: state.differences.map((d) => ({ kind: d.kind, label: d.label, found: d.found, x: d.x, y: d.y })),
   }),
 };

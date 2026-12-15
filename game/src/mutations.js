@@ -1,8 +1,8 @@
-// Raja Tikus sneaks 7 registered mutations into the right panel each morning.
+// Raja Tikus sneaks registered mutations into the right panel: 7 each morning, 12 on his boss morning.
 // Six kinds: vanish, recolor, resize, shift, relabel, extra. Each is recorded
 // with its click target, so a find is always verifiable, never a guess.
 import { makeRng, shuffle } from './rng.js';
-import { DIFFERENCES_PER_MORNING } from './scenes.js';
+import { differencesForMorning } from './scenes.js';
 
 export const MUTATION_KINDS = ['vanish', 'recolor', 'resize', 'shift', 'relabel', 'extra', 'recolor'];
 const RECOLOR = { '#e2483d': '#1f7fa8', '#f2762e': '#7c4dbd', '#f2b134': '#d94f8e', '#3d9b4f': '#e2483d', '#1f7fa8': '#f2762e', '#7c4dbd': '#3d9b4f', '#d94f8e': '#2e8b74', '#2e8b74': '#f2b134' };
@@ -17,20 +17,27 @@ function zoneOf(item) {
   return 'counter';
 }
 
-// Pick 7 spread-out targets (no two neighbours), assign mutation kinds in a
-// fixed rotation, and return { twinItems, differences } for the right panel.
+// Pick spread-out targets (7 a morning, 12 for the Raja Tikus boss), assign
+// mutation kinds in a fixed rotation, return { twinItems, differences }.
 export function mutateMorning(items, morningIndex, seedText) {
   const rng = makeRng(`${seedText}-mutate-${morningIndex + 1}`);
   const candidates = shuffle(rng, items.filter((it) => !NEVER_MUTATE.has(it.kind)));
+  const want = differencesForMorning(morningIndex);
+  const boss = morningIndex === 11;
   const chosen = [];
   const usedZones = new Map();
   for (const cand of candidates) {
-    if (chosen.length >= DIFFERENCES_PER_MORNING) break;
-    const tooClose = chosen.some((c) => Math.hypot(c.x - cand.x, c.y - cand.y) < 118);
+    if (chosen.length >= want) break;
+    const tooClose = chosen.some((c) => Math.hypot(c.x - cand.x, c.y - cand.y) < (boss ? 74 : 118));
     const zoneCount = usedZones.get(zoneOf(cand)) || 0;
-    if (tooClose || zoneCount >= 3) continue;
+    if (tooClose || zoneCount >= (boss ? 5 : 3)) continue;
     chosen.push(cand);
     usedZones.set(zoneOf(cand), zoneCount + 1);
+  }
+  // Boss fallback: top up from the remaining pool so 12 is always honest.
+  for (const cand of candidates) {
+    if (chosen.length >= want) break;
+    if (!chosen.includes(cand)) chosen.push(cand);
   }
   // The sign always carries one relabel difference: price or wording flips.
   const sign = items.find((it) => it.kind === 'sign');
