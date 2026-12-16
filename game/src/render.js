@@ -436,23 +436,29 @@ function drawWeather(ctx, weather, pulse) {
   }
 }
 
-// Festival mornings hang a lantern string over the stall, identical in
-// both panels (never a difference); festival finds pay +10 extra coins.
-function drawFestival(ctx, festival) {
-  if (!festival) return;
+// Mimi opens before dawn, so a string of lit lanterns hangs over every
+// stall, identical in both panels (never a difference). Festival mornings
+// add sparkles around the lanterns and pay +10 extra coins per find.
+function drawLanterns(ctx, festival) {
   const cols = ['#e2483d', '#f2b134', '#d94f8e', '#1f7fa8', '#3d9b4f'];
-  ctx.beginPath(); ctx.moveTo(6, 104);
-  ctx.quadraticCurveTo(300, 140, 594, 104);
-  ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(6, 96);
+  ctx.quadraticCurveTo(300, 134, 594, 96);
+  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(30,20,50,0.85)'; ctx.stroke();
   for (let i = 0; i < 7; i++) {
     const t = (i + 0.5) / 7;
     const x = 6 + t * 588;
-    const y = (1 - t) * (1 - t) * 104 + 2 * (1 - t) * t * 140 + t * t * 104;
-    line(ctx, x, y, x, y + 12, INK, 3);
-    ellipse(ctx, x, y + 30, 17, 20, cols[i % cols.length]);
-    line(ctx, x - 17, y + 30, x + 17, y + 30, 'rgba(255,255,255,0.65)', 3);
-    line(ctx, x, y + 50, x, y + 64, '#f2a007', 4);
-    circle(ctx, x, y + 30, 5, '#ffd23e', null);
+    const y = (1 - t) * (1 - t) * 96 + 2 * (1 - t) * t * 134 + t * t * 96;
+    const glow = ctx.createRadialGradient(x, y + 36, 4, x, y + 36, 58);
+    glow.addColorStop(0, 'rgba(255,196,64,0.55)'); glow.addColorStop(1, 'rgba(255,196,64,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(x, y + 36, 58, 0, Math.PI * 2); ctx.fill();
+    line(ctx, x, y, x, y + 13, INK, 3);
+    ellipse(ctx, x, y + 37, 21, 25, cols[i % cols.length]);
+    ellipse(ctx, x, y + 37, 11, 25, 'rgba(255,236,170,0.75)');
+    line(ctx, x - 21, y + 37, x + 21, y + 37, 'rgba(255,255,255,0.65)', 3);
+    line(ctx, x, y + 62, x, y + 78, '#f2a007', 4.5);
+    circle(ctx, x, y + 37, 6, '#fff3b0', null);
+    if (festival) text(ctx, '✦', x + 30, y + 16, 20, '#ffd23e');
   }
 }
 // The golden chili bunch Raja Tikus hangs on one difference, right panel
@@ -487,8 +493,19 @@ export function drawPanel(ctx, ox, oy, morning, items, opts = {}) {
   const sky = ctx.createLinearGradient(0, 0, 0, PANEL_H);
   sky.addColorStop(0, morning.sky[0]); sky.addColorStop(0.55, morning.sky[1]); sky.addColorStop(1, '#ffe3ae');
   ctx.fillStyle = sky; ctx.fillRect(0, 0, PANEL_W, PANEL_H);
-  // distant rooftops
-  ctx.fillStyle = 'rgba(190,120,70,0.35)';
+  // pre-dawn indigo over the top of the sky: lanterns still lit, sun rising
+  const dawn = ctx.createLinearGradient(0, 0, 0, 230);
+  dawn.addColorStop(0, 'rgba(34,36,92,0.82)');
+  dawn.addColorStop(0.55, 'rgba(74,52,128,0.45)');
+  dawn.addColorStop(1, 'rgba(74,52,128,0)');
+  ctx.fillStyle = dawn; ctx.fillRect(0, 0, PANEL_W, 230);
+  ctx.fillStyle = 'rgba(255,243,200,0.9)';
+  for (let i = 0; i < 26; i++) {
+    const sx = (i * 97 + 31) % PANEL_W; const sy = 12 + ((i * 53) % 96);
+    ctx.beginPath(); ctx.arc(sx, sy, i % 3 ? 1.8 : 2.8, 0, Math.PI * 2); ctx.fill();
+  }
+  // distant rooftops, still in dawn shadow
+  ctx.fillStyle = 'rgba(52,38,92,0.55)';
   for (const [x, w, h] of [[-10, 130, 90], [120, 110, 66], [380, 120, 80], [500, 120, 60]]) {
     ctx.fillRect(x, 196 - h, w, h);
     ctx.beginPath(); ctx.moveTo(x - 8, 196 - h); ctx.lineTo(x + w / 2, 160 - h); ctx.lineTo(x + w + 8, 196 - h); ctx.closePath(); ctx.fill();
@@ -496,6 +513,9 @@ export function drawPanel(ctx, ox, oy, morning, items, opts = {}) {
   // stall back wall + shelves
   rr(ctx, 18, 186, 564, 330, 14);
   ctx.fillStyle = '#fff1d4'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#b97a3c'; ctx.stroke();
+  const lampLight = ctx.createRadialGradient(300, 300, 40, 300, 330, 430);
+  lampLight.addColorStop(0, 'rgba(255,190,80,0.28)'); lampLight.addColorStop(1, 'rgba(255,190,80,0)');
+  ctx.fillStyle = lampLight; ctx.fillRect(18, 186, 564, 330);
   for (const y of [306, 408, 508]) {
     rr(ctx, 26, y, 548, 14, 6);
     ctx.fillStyle = '#b97a3c'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
@@ -516,7 +536,7 @@ export function drawPanel(ctx, ox, oy, morning, items, opts = {}) {
     ctx.beginPath(); ctx.arc(i * 50 + 25, 204, 15, 0, Math.PI);
     ctx.fillStyle = i % 2 ? a : b; ctx.fill(); ctx.stroke();
   }
-  drawFestival(ctx, morning.festival);
+  drawLanterns(ctx, morning.festival);
   // items in scene order (sky first, counter last)
   for (const it of items) {
     if (it.hidden) continue;
@@ -571,12 +591,16 @@ function drawHintQuadrant(ctx, quad, pulse) {
 
 // Thick found marker, identical on both panels: green ring + check badge.
 export function drawFoundMarker(ctx, x, y, pop = 1) {
-  const r = 39 * pop;
+  const r = 42 * pop;
+  const halo = ctx.createRadialGradient(x, y, r * 0.7, x, y, r * 1.45);
+  halo.addColorStop(0, 'rgba(46,220,90,0.4)'); halo.addColorStop(1, 'rgba(46,220,90,0)');
+  ctx.fillStyle = halo;
+  ctx.beginPath(); ctx.arc(x, y, r * 1.45, 0, Math.PI * 2); ctx.fill();
   ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
   ctx.lineWidth = 13; ctx.strokeStyle = '#ffffff'; ctx.stroke();
   ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
   ctx.lineWidth = 8; ctx.strokeStyle = '#1faa3d'; ctx.stroke();
-  circle(ctx, x + r * 0.72, y - r * 0.72, 17, '#1faa3d');
+  circle(ctx, x + r * 0.72, y - r * 0.72, 19, '#1faa3d');
   ctx.beginPath();
   ctx.moveTo(x + r * 0.72 - 8, y - r * 0.72);
   ctx.lineTo(x + r * 0.72 - 2, y - r * 0.72 + 7);

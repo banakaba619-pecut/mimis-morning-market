@@ -4,7 +4,11 @@
 [![rank](https://make.fun/badge/best-spot-the-difference-game-20261215-0400/banakaba619-pecut/mimis-morning-market/rank.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261215-0400/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261215-0400)
 [![reward](https://make.fun/badge/best-spot-the-difference-game-20261215-0400/banakaba619-pecut/mimis-morning-market/reward.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261215-0400?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261215-0400)
 
-Mimi the orange tabby opens her Indonesian morning market — but Raja Tikus
+**89 differences · 12 mornings · twin magnifier loupe · quadrant hints ·
+sambal streak ×5 · exact points forecast · boss morning.**
+
+Mimi the orange tabby opens her Indonesian market before dawn, lanterns
+still lit over every stall — but Raja Tikus
 the rat king sneaks in first and changes **7 things** in the right-hand
 panel. Spot all 7 differences in each of **12 mornings** (fruit stall,
 coffee warung, flower corner, fish dock, spice row …) before the market

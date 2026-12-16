@@ -42,11 +42,11 @@ function drawClearStars(ctx, cx, y, earned, time, size = 42) {
   }
 }
 
-// Fit one line inside a pixel width: largest size that fits, floor 13.
+// Fit one line inside a pixel width: largest size that fits, floor 10.
 function fitText(ctx, str, x, y, maxSize, maxWidth, color) {
   let size = maxSize;
   ctx.font = `800 ${size}px "Trebuchet MS", Verdana, sans-serif`;
-  while (size > 13 && ctx.measureText(str).width > maxWidth) {
+  while (size > 10 && ctx.measureText(str).width > maxWidth) {
     size -= 0.5;
     ctx.font = `800 ${size}px "Trebuchet MS", Verdana, sans-serif`;
   }
@@ -55,10 +55,12 @@ function fitText(ctx, str, x, y, maxSize, maxWidth, color) {
 
 export function drawBackground(ctx) {
   const g = ctx.createLinearGradient(0, 0, 0, VIEW_H);
-  g.addColorStop(0, '#ffe9b8'); g.addColorStop(0.5, '#fff3d6'); g.addColorStop(1, '#ffd9a0');
+  g.addColorStop(0, '#221638'); g.addColorStop(0.5, '#33204a'); g.addColorStop(1, '#241638');
   ctx.fillStyle = g; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-  ctx.fillStyle = 'rgba(226,72,61,0.08)';
-  for (let i = 0; i < 16; i++) { ctx.beginPath(); ctx.arc(40 + i * 82, 46, 26, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = 'rgba(255,243,200,0.55)';
+  for (let i = 0; i < 40; i++) {
+    ctx.beginPath(); ctx.arc((i * 173 + 47) % VIEW_W, (i * 61 + 19) % VIEW_H, i % 4 ? 1.6 : 2.6, 0, Math.PI * 2); ctx.fill();
+  }
 }
 
 export function drawTopBar(ctx, state) {
@@ -83,7 +85,7 @@ export function drawTopBar(ctx, state) {
   ctx.fillStyle = morning.weather === 'storm' ? '#7c4dbd' : morning.weather === 'rain' ? '#1f7fa8' : '#fff3d6'; ctx.fill();
   ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
   const chipText = { sunny: 'SUNNY +3/SEC', cloudy: 'CLOUDY HINT-15', rain: 'RAIN WRONG-8s', breeze: 'BREEZE LENSx2.2', storm: 'STORM WRONG-8s' }[morning.weather] || rule.label;
-  text(ctx, chipText, 160, 80, 13, morning.weather === 'rain' || morning.weather === 'storm' ? '#ffffff' : INK);
+  fitText(ctx, chipText, 160, 80, 13, 106, morning.weather === 'rain' || morning.weather === 'storm' ? '#ffffff' : INK);
   const hearts = reputationHearts(state);
   rr(ctx, 222, 69, 104, 21, 9);
   ctx.fillStyle = '#d94f8e'; ctx.fill();
@@ -100,7 +102,7 @@ export function drawTopBar(ctx, state) {
   rr(ctx, 478, 16, 324, 70, 14);
   ctx.fillStyle = left === 1 || left === 2 ? '#e2483d' : '#1faa3d'; ctx.fill();
   ctx.lineWidth = 4; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-  text(ctx, `${left} LEFT`, 640, 44, 52, '#ffffff');
+  text(ctx, `${left} LEFT`, 640, 43, 57, '#ffffff');
   // at 0 LEFT the remaining value is the banked time bonus, labelled so
   text(ctx, left === 0
     ? `${found} FOUND OF ${total} · TIME BONUS ${state.lastBonus || 0} PTS`

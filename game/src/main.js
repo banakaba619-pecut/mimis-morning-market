@@ -294,17 +294,17 @@ function drawMagnifier() {
     for (const d of state.differences) if (d.found) drawFoundMarker(ctx, ox + d.x, PANEL_Y + d.y);
     ctx.restore();
     ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
-    ctx.lineWidth = 8; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+    ctx.lineWidth = 11; ctx.strokeStyle = '#ffffff'; ctx.stroke();
     ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
-    ctx.lineWidth = 4.5; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.lineWidth = 5.5; ctx.strokeStyle = INK; ctx.stroke();
     ctx.beginPath();
     ctx.moveTo(cx + R * 0.7, cy + R * 0.7);
     ctx.lineTo(cx + R * 0.7 + 17, cy + R * 0.7 + 17);
     ctx.lineWidth = 13; ctx.strokeStyle = '#7a4a21'; ctx.lineCap = 'round'; ctx.stroke();
     const chipX = ox + Math.max(78, Math.min(PANEL_W - 78, panel.px));
-    rr(ctx, chipX - 74, cy - R - 32, 148, 27, 9);
+    rr(ctx, chipX - 82, cy - R - 34, 164, 30, 9);
     ctx.fillStyle = INK; ctx.fill();
-    text(ctx, `TWIN LENS x${zoom.toFixed(1)}`, chipX, cy - R - 18, 16, '#ffd23e');
+    text(ctx, `TWIN LENS x${zoom.toFixed(1)}`, chipX, cy - R - 19, 17.5, '#ffd23e');
   }
 }
 function draw() {

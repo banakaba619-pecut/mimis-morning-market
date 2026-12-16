@@ -1,5 +1,7 @@
 // Mimi's Morning Market entry (Node 22, standard library only): a spot-the-difference
-// game where Raja Tikus changes 7 things in the right panel across 12 market mornings
+// game — 89 differences across 12 pre-dawn lantern-lit market mornings, twin
+// magnifier loupe mirrored in both panels, quadrant hints, sambal streak x5 —
+// where Raja Tikus changes 7 things in the right panel across 12 market mornings
 // (12 things, 60 seconds, 2 hints and double points on his boss morning), with a sambal
 // streak multiplier with a giant flickering flame, exact points forecast,
 // objective + tomorrow-forecast strip (next stall, weather, festival), Mimi speech
